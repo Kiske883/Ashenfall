@@ -15,8 +15,8 @@ public static class CatalogPublication
 {
     public const string ApprovedHash = "a333aa3843e3f8dc44b11352b3d15ba37c256f6b5ab12594eb34b40421a7ef17";
     // Two stable signed int32 keys identify the Ashenfall catalog publication lock.
-    public const int LockNamespace = 0x41534846; // ASHF
-    public const int LockResource = 0x43415431; // CAT1
+    public const int LockNamespace = CatalogPublicationSynchronization.Namespace; // ASHF (unchanged)
+    public const int LockResource = CatalogPublicationSynchronization.Resource; // CAT1 (unchanged)
 
     public static async Task<PublicationResult> PublishInitialAsync(string connectionString, CancellationToken cancellationToken = default)
     {

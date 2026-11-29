@@ -12,13 +12,20 @@ public partial class MeleeDamageController : Node
     [Export] public bool DevelopmentVariableDamage { get; set; }
     public bool UseFixedDamageOnly { get; set; }
     private CombatDamageProfile? _authoritativeProfile;
+    private CombatDamageProfile? _attackProfile;
+    private int _attackDamage,_capturedSequence;
     private readonly ICombatRandom _authoritativeRandom = new SystemCombatRandom();
 
     public void ConfigureAuthoritativeDamage(int minimum, int maximum, double chancePercent, double bonusPercent)
     {
+        if(IsInsideTree()) throw new System.InvalidOperationException("Initial combat configuration must precede encounter initialization.");
+        UpdateAuthoritativeDamage(minimum,maximum,chancePercent,bonusPercent);
+    }
+    public void UpdateAuthoritativeDamage(int minimum,int maximum,double chancePercent,double bonusPercent)
+    {
         if (minimum < 0 || maximum < minimum || maximum == int.MaxValue || !double.IsFinite(chancePercent) ||
             chancePercent < 0 || chancePercent > 100 || !double.IsFinite(bonusPercent) || bonusPercent < 0 ||
-            maximum * (1 + bonusPercent / 100) > int.MaxValue || IsInsideTree())
+            maximum * (1 + bonusPercent / 100) > int.MaxValue)
             throw new System.InvalidOperationException("Invalid or late authoritative combat configuration.");
         _authoritativeProfile = new CombatDamageProfile(minimum, maximum, chancePercent / 100, 1 + bonusPercent / 100);
     }
@@ -38,11 +45,19 @@ public partial class MeleeDamageController : Node
             return;
         }
         Melee.AttackImpact += OnAttackImpact;
+        Melee.AttackStarted += CaptureAttack;
     }
 
     public override void _ExitTree()
     {
-        if (GodotObject.IsInstanceValid(Melee)) Melee.AttackImpact -= OnAttackImpact;
+        if (GodotObject.IsInstanceValid(Melee)) { Melee.AttackImpact -= OnAttackImpact;Melee.AttackStarted -= CaptureAttack; }
+    }
+    private void CaptureAttack(Node3D target,int sequence)
+    {
+        _capturedSequence=sequence;_attackDamage=Damage;_attackProfile=_authoritativeProfile;
+        if(_attackProfile is null && !UseFixedDamageOnly && OS.IsDebugBuild() && (DevelopmentVariableDamage ||
+            System.Environment.GetEnvironmentVariable("ASHENFALL_DEV_VARIABLE_DAMAGE")=="1"))
+            _attackProfile=new CombatDamageProfile(DevelopmentMinimumDamage,DevelopmentMaximumDamage,DevelopmentCriticalChance,DevelopmentCriticalMultiplier);
     }
 
     private void OnAttackImpact(MeleeTarget target, int sequence) => TryApplyImpact(target, sequence);
@@ -51,26 +66,17 @@ public partial class MeleeDamageController : Node
     public bool TryApplyImpact(MeleeTarget target, int sequence)
     {
         if (Melee == null || sequence <= 0 || sequence != Melee.ImpactSequence ||
-            sequence == LastResolvedSequence || Melee.State != PlayerMeleeController.MeleeState.Attack ||
+            sequence == LastResolvedSequence || sequence!=_capturedSequence || Melee.State != PlayerMeleeController.MeleeState.Attack ||
             target != Melee.CommittedTarget) return false;
 
         // Consume the sequence before validation: a missed/invalid strike cannot hit later.
         LastResolvedSequence = sequence;
         LastImpactCritical = false;
         if (!Melee.CanHit(target) || target.Health == null) return false;
-        int amount = Damage;
-        if (_authoritativeProfile is { } authoritative)
+        int amount = _attackDamage;
+        if (_attackProfile is { } authoritative)
         {
             var result = CombatDamageCalculator.Calculate(authoritative, _authoritativeRandom);
-            amount = result.FinalDamage;
-            LastImpactCritical = result.Critical;
-        }
-        else if (!UseFixedDamageOnly && OS.IsDebugBuild() && (DevelopmentVariableDamage ||
-            System.Environment.GetEnvironmentVariable("ASHENFALL_DEV_VARIABLE_DAMAGE") == "1"))
-        {
-            var result = CombatDamageCalculator.Calculate(new CombatDamageProfile(
-                DevelopmentMinimumDamage, DevelopmentMaximumDamage,
-                DevelopmentCriticalChance, DevelopmentCriticalMultiplier), new SystemCombatRandom());
             amount = result.FinalDamage;
             LastImpactCritical = result.Critical;
         }
