@@ -18,8 +18,8 @@ public sealed record CharacterGameplayStats(int Level, int MaxHealth, int FixedD
 public sealed record PersistedGameplaySnapshot(int SchemaVersion, Guid CharacterId, long CharacterRevision,
     Guid ClassDefinitionId, Guid CatalogReleaseId, string CatalogVersion, string CatalogHash, CharacterGameplayStats EffectiveStats);
 
-/// <summary>Read-only development character transport, with no Godot or database dependency.</summary>
-public sealed class PersistedCharacterClient(HttpClient http)
+/// <summary>Development character transport, with no Godot or database dependency.</summary>
+public sealed partial class PersistedCharacterClient(HttpClient http)
 {
     /// <summary>Owned by the caller. Injected test/specialized transports must also disable automatic redirects.</summary>
     public static HttpClient CreateHttpClient() => new(new HttpClientHandler { AllowAutoRedirect = false });

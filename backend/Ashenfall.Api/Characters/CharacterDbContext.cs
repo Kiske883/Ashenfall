@@ -63,6 +63,7 @@ public sealed class ItemModifierRow
 public sealed class CharacterDbContext(DbContextOptions<CharacterDbContext> options) : DbContext(options)
 {
     public DbSet<AccountRow> Accounts => Set<AccountRow>();
+    public DbSet<EquipmentReceiptRow> EquipmentReceipts => Set<EquipmentReceiptRow>();
     public DbSet<CharacterRow> Characters => Set<CharacterRow>();
     public DbSet<OwnedItemRow> OwnedItems => Set<OwnedItemRow>();
     public DbSet<EquipmentRow> Equipment => Set<EquipmentRow>();
@@ -75,6 +76,14 @@ public sealed class CharacterDbContext(DbContextOptions<CharacterDbContext> opti
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.Entity<EquipmentReceiptRow>(e=> {
+            e.ToTable("equipment_operation_receipts");e.HasKey(x=>new { x.CharacterId,x.OperationId });
+            e.Property(x=>x.CharacterId).HasColumnName("character_id");e.Property(x=>x.OperationId).HasColumnName("operation_id");
+            e.Property(x=>x.RequestHash).HasColumnName("request_sha256").HasMaxLength(64);
+            e.Property(x=>x.Outcome).HasColumnName("outcome_json").HasColumnType("jsonb");
+            e.Property(x=>x.CreatedAt).HasColumnName("created_at");
+            e.HasOne<CharacterRow>().WithMany().HasForeignKey(x=>x.CharacterId).OnDelete(DeleteBehavior.Restrict);
+        });
         model.ApplyConfiguration(new CatalogReleaseConfiguration());
         model.ApplyConfiguration(new CharacterClassConfiguration());
         model.ApplyConfiguration(new EnemyDefinitionConfiguration());

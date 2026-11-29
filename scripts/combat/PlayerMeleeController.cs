@@ -147,7 +147,7 @@ public partial class PlayerMeleeController : Node
         if (State == MeleeState.Attack)
         {
             // A deliberate WASD retreat wins before this tick can emit an impact.
-            if (ManualMoveHeld()) { InterruptAttack(); return; }
+            if (Actor.InputEnabled && ManualMoveHeld()) { InterruptAttack(); return; }
             _attackElapsed += (float)delta;
             AttackRemaining = Mathf.Max(0, _activeAttackDuration - _attackElapsed);
             if (!_impactIssued && _attackElapsed >= _activeImpactTime)

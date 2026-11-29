@@ -112,6 +112,13 @@ public partial class PlayerController : CharacterBody3D
         _stuckTime = 0;
     }
 
+    /// <summary>Modal UI discards queued/held pointer orders before suspending the encounter.</summary>
+    public void CancelPointerOrders()
+    {
+        _mouseHeld = _pendingClick = false;
+        CancelDestination();
+    }
+
     /// <summary>Suppresses horizontal motion for a committed action; gravity and queued mouse orders remain active.</summary>
     public void SetMovementLocked(bool locked) => MovementLocked = locked;
 

@@ -6,5 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="backend/**/*.cs" />
+    <Compile Remove="shared/**/*.cs" />
+    <ProjectReference Include="shared/Ashenfall.Domain/Ashenfall.Domain.csproj" />
   </ItemGroup>
 </Project>

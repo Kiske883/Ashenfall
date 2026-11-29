@@ -21,53 +21,14 @@ public static class GameplaySnapshotV2Factory
     {
         try
         {
-            itemLinks ??= Array.Empty<(Guid SourceId, Guid TargetId)>();
-            historicalItems ??= Array.Empty<ItemDefinition>();
-            historicalItemReleases ??= Array.Empty<CatalogRelease>();
-            if (character.Id == Guid.Empty || character.AccountId == Guid.Empty || character.RowRevision < 1 ||
-                character.DeletedAt != null || character.ClassDefinitionId != originalClass.Id ||
-                active.Release.Status != CatalogStates.Published || active.Release.PublishedAt is null ||
-                string.IsNullOrWhiteSpace(manifestHash) ||
-                !string.Equals(CombatCatalogHashV2.Compute(active, combat, progression, modifiers, classLinks, itemLinks), manifestHash, StringComparison.Ordinal))
+            var context = new EffectiveCharacterCatalog(active,
+                active.Classes.Append(originalClass).DistinctBy(x => x.Id).ToArray(),
+                active.Items.Concat(historicalItems ?? Array.Empty<ItemDefinition>()).DistinctBy(x => x.Id).ToArray(),
+                (historicalItemReleases ?? Array.Empty<CatalogRelease>()).Append(originalRelease).Append(active.Release).DistinctBy(x => x.Id).ToArray(),
+                combat, progression, modifiers, classLinks, itemLinks ?? Array.Empty<(Guid SourceId, Guid TargetId)>(), manifestHash);
+            if (character.ClassDefinitionId != originalClass.Id || originalClass.CatalogReleaseId != originalRelease.Id)
                 throw new InvalidGameplaySnapshotException();
-            var resolved = CatalogClassTransition.Resolve(originalClass, originalRelease, active.Release, active.Classes, classLinks);
-            var definition = combat.Single(x => x.ClassId == resolved.Id);
-            var levels = progression.Where(x => x.ClassId == resolved.Id).OrderBy(x => x.Level).ToArray();
-            var rules = levels.Select(x => new LevelRuleRow { ClassDefinitionId = x.ClassId, Level = x.Level,
-                RequiredTotalXp = x.RequiredTotalXp, HealthBonus = x.HealthBonus, DamageBonus = x.DamageBonus, AttributePoints = x.AttributePoints }).ToArray();
-            CharacterRules.ValidateAllocation(character.Experience, character.AllocatedStrength, character.AllocatedDexterity, character.AllocatedVitality, rules);
-            var currentLevel = CharacterRules.DeriveLevel(character.Experience, rules);
-            var level = levels.Single(x => x.Level == currentLevel);
-            var resolvedItems = equippedItemIds.Select(id => {
-                var direct = active.Items.SingleOrDefault(x => x.Id == id);
-                if (direct is not null) return direct.Id;
-                var source = historicalItems.SingleOrDefault(x => x.Id == id) ?? throw new InvalidGameplaySnapshotException();
-                var historicalRelease = historicalItemReleases.SingleOrDefault(x => x.Id == source.CatalogReleaseId);
-                if (historicalRelease is null || historicalRelease.Status is not (CatalogStates.Published or CatalogStates.Retired) || historicalRelease.Id == active.Release.Id)
-                    throw new InvalidGameplaySnapshotException();
-                var links = itemLinks.Where(x => x.SourceId == id).ToArray();
-                if (links.Length != 1) throw new InvalidGameplaySnapshotException();
-                var target = active.Items.SingleOrDefault(x => x.Id == links[0].TargetId) ?? throw new InvalidGameplaySnapshotException();
-                if (source.Code != target.Code || source.Category != target.Category || source.EquipSlot != target.EquipSlot || source.HandRequirement != target.HandRequirement || source.Stackable != target.Stackable || source.MaxStack != target.MaxStack)
-                    throw new InvalidGameplaySnapshotException();
-                return target.Id;
-            }).ToArray();
-            var effectiveItems = resolvedItems.SelectMany(id => modifiers.Where(x => x.ItemId == id)).Select(x => new ItemModifierRow {
-                ItemDefinitionId = x.ItemId, StatCode = x.StatCode, ModifierKind = x.ModifierKind, Amount = x.Amount }).ToArray();
-            var stats = CharacterRules.CalculateStats(resolved.BaseMaxHealth, resolved.FixedDamage,
-                resolved.BaseStrength ?? 0, resolved.BaseDexterity ?? 0, resolved.BaseVitality ?? 0, resolved.BaseArmor ?? 0,
-                character, rules, effectiveItems, rejectOutOfRange: true);
-            var fight = CharacterRules.CalculateCombatStats(checked(definition.MinDamage + level.MinDamageBonus),
-                checked(definition.MaxDamage + level.MaxDamageBonus), definition.CriticalChancePercent,
-                definition.CriticalDamageBonusPercent, level.DamageBonus, level.CriticalChanceBonusPercent,
-                level.CriticalDamageBonusPercent, effectiveItems);
-            if (stats.MaxHealth is < 1 or > GameplaySnapshotFactory.MaxHealth || stats.Damage is < 0 or > GameplaySnapshotFactory.MaxDamage ||
-                fight.MaxDamage * (1m + fight.CriticalDamageBonusPercent / 100m) > int.MaxValue)
-                throw new InvalidGameplaySnapshotException();
-            return new CharacterGameplaySnapshotV2(2, character.Id, character.RowRevision, character.ClassDefinitionId,
-                active.Release.Id, active.Release.VersionKey, manifestHash,
-                new GameplaySnapshotStatsV2(stats.Level, stats.MaxHealth, stats.Damage, fight.MinDamage, fight.MaxDamage,
-                    fight.CriticalChancePercent, fight.CriticalDamageBonusPercent));
+            return context.Snapshot(character, equippedItemIds);
         }
         catch (Exception e) when (e is ArgumentException or InvalidOperationException or OverflowException)
         { throw new InvalidGameplaySnapshotException(); }
