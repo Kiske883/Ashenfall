@@ -80,7 +80,7 @@ public sealed class CharacterMigrationStaticTests
     [Fact]
     public void EveryMappedCharacterColumnExistsInReviewedSql()
     {
-        string sql = Script("CharacterPersistence09B.sql") + "\n" + Script("InitialRpgCatalog.sql") + "\n" + Script("EquipmentReceipts09D3B3.Test.sql");
+        string sql = Script("CharacterPersistence09B.sql") + "\n" + Script("InitialRpgCatalog.sql") + "\n" + Script("EquipmentReceipts09D3B3.Test.sql") + "\n" + Script("AdvancedEquipment09D4.Test.sql");
         var options = new DbContextOptionsBuilder<CharacterDbContext>()
             .UseNpgsql("Host=invalid.local;Database=not_used").Options;
         using var db = new CharacterDbContext(options);

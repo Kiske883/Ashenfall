@@ -77,7 +77,7 @@ public partial class DwarfPlayerPresentation : Node
             }
             var hints = new CanvasLayer();
             AddChild(hints);
-            var attackHint = new Label { Text = "SPACE  /  AXE ATTACK", Position = new Vector2(31, 91),
+            var attackHint = new Label { Name="AttackHint",Text = "SPACE  /  AXE ATTACK", Position = new Vector2(31, 91),
                 MouseFilter = Control.MouseFilterEnum.Ignore };
             attackHint.AddThemeFontSizeOverride("font_size", 16);
             hints.AddChild(attackHint);
@@ -87,7 +87,7 @@ public partial class DwarfPlayerPresentation : Node
                 MeleeController.AttackInterrupted += OnAttackInterrupted;
             }
         }
-        ProcessPhysicsPriority = Actor.ProcessPhysicsPriority + 1;
+        ProcessPhysicsPriority = Actor.ProcessPhysicsPriority + (MeleeController?.UsesPhysicalRules==true?2:1);
         ResetMotionTracking();
     }
 
@@ -100,7 +100,7 @@ public partial class DwarfPlayerPresentation : Node
 
     private void OnAttackStarted(Node3D target, int sequence) =>
         RequestAttack(_player.GetAnimation("Combat/AxeAttack").Length /
-            Mathf.Max(0.1f, MeleeController.AttackDuration));
+            Mathf.Max(0.1f, MeleeController.CommittedDuration));
 
     private void OnAttackInterrupted(int sequence, bool impactIssued)
     {
@@ -219,7 +219,20 @@ public partial class DwarfPlayerPresentation : Node
         }
         // Stay oriented along the last actual movement even when desired input pushes against a wall.
         _visual.Rotation = new Vector3(0, _facing, 0);
-        Presentation._Process(delta);
+        if(MeleeController?.CommittedOffense is {} captured && _combatPresentation?.IsAttacking==true)
+        {
+            // Preserve the authored 0.94/1.70 strike anchor for independently configured impact/cycle.
+            // Drive the one existing manual animation clock; no animation event applies damage.
+            double elapsed=MeleeController.CommittedElapsed;
+            double impact=captured.Timing.ImpactMs/1000d,cycle=captured.Timing.CycleMs/1000d;
+            double clipLength=_player.GetAnimation("Combat/AxeAttack").Length;
+            double anchor=clipLength*(0.94/1.70);
+            double target=elapsed<=impact?anchor*elapsed/impact:anchor+(clipLength-anchor)*System.Math.Min(1,(elapsed-impact)/(cycle-impact));
+            if(MeleeController.State!=PlayerMeleeController.MeleeState.Attack) target=clipLength+0.0001;
+            _player.SpeedScale=1;
+            Presentation._Process(System.Math.Max(0,target-_player.CurrentAnimationPosition));
+        }
+        else Presentation._Process(delta);
         ApplyNaturalWalkMotion(delta, walking);
     }
 

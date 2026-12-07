@@ -22,7 +22,7 @@ public sealed record PersistedGameplaySnapshot(int SchemaVersion, Guid Character
 public sealed partial class PersistedCharacterClient(HttpClient http)
 {
     /// <summary>Owned by the caller. Injected test/specialized transports must also disable automatic redirects.</summary>
-    public static HttpClient CreateHttpClient() => new(new HttpClientHandler { AllowAutoRedirect = false });
+    public static HttpClient CreateHttpClient() => new(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false });
 
     private static void RejectRedirect(HttpResponseMessage response)
     {

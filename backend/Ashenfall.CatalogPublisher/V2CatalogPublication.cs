@@ -5,6 +5,7 @@ using Ashenfall.Api.Catalog.Services;
 using Ashenfall.Api.Characters;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Ashenfall.Domain;
 
 namespace Ashenfall.CatalogPublisher;
 
@@ -70,6 +71,9 @@ public static class V2CatalogPublication
                   public.player_characters, public.owned_items, public.character_equipment IN SHARE ROW EXCLUSIVE MODE
                 """);
 
+            await using(var tables=new NpgsqlCommand("SELECT to_regclass('public.catalog_combat_rules') IS NOT NULL",connection,transaction))
+                if(await tables.ExecuteScalarAsync(ct) is true)
+                    await Exec("LOCK TABLE public.catalog_combat_rules,public.item_combat_timing IN SHARE ROW EXCLUSIVE MODE");
             await using var catalog = new CatalogDbContext(new DbContextOptionsBuilder<CatalogDbContext>().UseNpgsql(connection).Options);
             await using var characters = new CharacterDbContext(new DbContextOptionsBuilder<CharacterDbContext>().UseNpgsql(connection).Options);
             await catalog.Database.UseTransactionAsync(transaction, ct);
@@ -93,10 +97,11 @@ public static class V2CatalogPublication
             var modifiers = new List<CatalogModifierV2>();
             var classLinks = new List<(Guid SourceId, Guid TargetId)>();
             var itemLinks = new List<(Guid SourceId, Guid TargetId)>();
-            string? manifestHash = null;
+            string? manifestHash = null;string? format=null;
             await Read("SELECT hash_format,content_sha256 FROM catalog_v2_manifest WHERE release_id=@r", r =>
             {
-                if (r.GetString(0) != CombatCatalogHashV2.Format) throw new InvalidOperationException("Unsupported V2 manifest format.");
+                format=r.GetString(0);
+                if (format != CombatCatalogHashV2.Format && format!=CombatCatalogHashV3.Format) throw new InvalidOperationException("Unsupported V2 manifest format.");
                 manifestHash = r.GetString(1);
             });
             await Read("SELECT id,min_damage,max_damage,critical_chance_percent,critical_damage_bonus_percent FROM character_classes WHERE catalog_release_id=@r", r =>
@@ -112,7 +117,19 @@ public static class V2CatalogPublication
             await Read("SELECT m.item_definition_id,m.stat_code,m.modifier_kind,m.amount FROM item_stat_modifiers m JOIN item_definitions i ON i.id=m.item_definition_id WHERE i.catalog_release_id=@r", r => modifiers.Add(new(r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetDecimal(3))));
             await Read("SELECT s.source_class_id,s.target_class_id FROM catalog_class_successors s JOIN character_classes c ON c.id=s.target_class_id WHERE c.catalog_release_id=@r", r => classLinks.Add((r.GetGuid(0), r.GetGuid(1))));
             await Read("SELECT s.source_item_id,s.target_item_id FROM catalog_item_successors s JOIN item_definitions i ON i.id=s.target_item_id WHERE i.catalog_release_id=@r", r => itemLinks.Add((r.GetGuid(0), r.GetGuid(1))));
-            if (manifestHash is null || manifestHash != CombatCatalogHashV2.Compute(snapshot, combat, levels, modifiers, classLinks, itemLinks))
+            var v2Hash=CombatCatalogHashV2.Compute(snapshot,combat,levels,modifiers,classLinks,itemLinks);
+            CatalogPhysicalContent? physical=null;
+            if(format==CombatCatalogHashV3.Format)
+            {
+                await using(var guards=new NpgsqlCommand("SELECT count(*)=2 AND EXISTS(SELECT 1 FROM public.physical_combat_schema_review WHERE migration_key='09D.3C.2.physical.v1') FROM pg_trigger WHERE NOT tgisinternal AND tgenabled='O' AND ((tgname='catalog_combat_rules_guard' AND tgrelid='public.catalog_combat_rules'::regclass) OR (tgname='item_combat_timing_guard' AND tgrelid='public.item_combat_timing'::regclass))",connection,transaction))
+                    if(await guards.ExecuteScalarAsync(ct) is not true) throw new InvalidOperationException("Physical integrity guards missing.");
+                PhysicalRules? rules=null;var timings=new List<WeaponTiming>();
+                await Read("SELECT ruleset_version,mitigation_k FROM catalog_combat_rules WHERE release_id=@r",r=>rules=new(r.GetInt32(0),r.GetDecimal(1)));
+                await Read("SELECT t.item_definition_id,t.attack_cycle_ms,t.impact_ms FROM item_combat_timing t JOIN item_definitions i ON i.id=t.item_definition_id WHERE i.catalog_release_id=@r",r=>timings.Add(new(r.GetGuid(0),new(r.GetInt32(1),r.GetInt32(2)))));
+                physical=new(rules??throw new InvalidOperationException("Missing physical rules."),timings);
+            }
+            var expectedHash=physical is null?v2Hash:CombatCatalogHashV3.Compute(snapshot,combat,levels,modifiers,classLinks,itemLinks,physical);
+            if (manifestHash is null || manifestHash != expectedHash)
                 throw new InvalidOperationException("Candidate V2 manifest hash mismatch.");
             foreach (var link in classLinks)
             {
@@ -151,7 +168,7 @@ public static class V2CatalogPublication
                     GameplaySnapshotV2Factory.Create(new CharacterRow { Id = Guid.NewGuid(), AccountId = Guid.NewGuid(),
                         ClassDefinitionId = cls.Id, Experience = level.RequiredTotalXp, RowRevision = 1 },
                         cls, prospectiveRelease, prospective, combat, levels, modifiers, classLinks,
-                        Array.Empty<Guid>(), manifestHash, itemLinks);
+                        Array.Empty<Guid>(), v2Hash, itemLinks);
             foreach (var player in players)
             {
                 var source = allClasses.Single(x => x.Id == player.ClassDefinitionId);
@@ -160,11 +177,16 @@ public static class V2CatalogPublication
                 var progression = levels.Where(x => x.ClassId == resolved.Id).OrderBy(x => x.Level).Select(x => new LevelRuleRow {
                     ClassDefinitionId=x.ClassId, Level=x.Level, RequiredTotalXp=x.RequiredTotalXp,
                     HealthBonus=x.HealthBonus, DamageBonus=x.DamageBonus, AttributePoints=x.AttributePoints }).ToArray();
-                CharacterRules.ValidateAllocation(player.Experience, player.AllocatedStrength, player.AllocatedDexterity, player.AllocatedVitality, progression);
+                Ashenfall.Api.Characters.CharacterRules.ValidateAllocation(player.Experience, player.AllocatedStrength, player.AllocatedDexterity, player.AllocatedVitality, progression);
                 if (player.DeletedAt is not null) continue; // Class/allocation/inventory remain validated; soft-deleted records have no live snapshot.
                 var ids = equipped.Where(x => x.CharacterId == player.Id).Select(x => owned.Single(i => i.Id == x.OwnedItemId).ItemDefinitionId).ToArray();
                 GameplaySnapshotV2Factory.Create(player, source, sourceRelease, prospective, combat, levels, modifiers,
-                    classLinks, ids, manifestHash, itemLinks, allItems, releases);
+                    classLinks, ids, v2Hash, itemLinks, allItems, releases);
+                if(physical is not null)
+                {
+                    var effective=new EffectiveCharacterCatalog(prospective,allClasses,allItems,releases,combat,levels,modifiers,classLinks,itemLinks,v2Hash,physical,manifestHash);
+                    SessionBootstrapFactory.Create(effective,player,owned.Where(x=>x.CharacterId==player.Id).ToArray(),equipped.Where(x=>x.CharacterId==player.Id).ToArray());
+                }
             }
             await using (var retire = new NpgsqlCommand("UPDATE catalog_releases SET status='retired' WHERE id=@id AND status='published'", connection, transaction))
             {

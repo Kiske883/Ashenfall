@@ -1,9 +1,12 @@
 #nullable enable
 using System;
+using System.Linq;
 using HttpClient = System.Net.Http.HttpClient;
 using System.Threading;
 using Godot;
 using Ashenfall.Combat;
+using Ashenfall.Domain;
+using Ashenfall.Enemies;
 using Ashenfall.Inventory;
 using Ashenfall.UI;
 
@@ -14,11 +17,21 @@ public partial class CharacterPersistencePreview : Node
 {
     [Export] public PackedScene? AdventureScene { get; set; }
     [Export(PropertyHint.Range,"1,300,1")] public float EquipmentAutosaveSeconds { get; set; }=15;
+    private bool Training => OS.IsDebugBuild() && System.Environment.GetEnvironmentVariable("ASHENFALL_PREVIEW_TRAINING")=="1";
+    private bool Diagnostics => OS.IsDebugBuild() && System.Environment.GetEnvironmentVariable("ASHENFALL_PREVIEW_COMBAT_DIAGNOSTICS")=="1";
+    private static string WeaponLabel(GameSession game)
+    {
+        var main=game.State.Equipment.SingleOrDefault(e=>e.Slot=="main_hand");
+        if(main is null)return "unarmed";
+        var item=game.State.Items.Single(i=>i.OwnedItemId==main.OwnedItemId);
+        return game.State.Definitions.Single(d=>d.Id==item.EffectiveDefinitionId).Code;
+    }
     public PersistedGameplaySnapshot? PinnedSnapshot { get; private set; }
     private readonly HttpClient _http = PersistedCharacterClient.CreateHttpClient();
     private readonly CancellationTokenSource _lifetime = new();
     private Label? _status;
     private Button? _retry;
+    private Button? _advance;
     private bool _loading;
     private InventoryWindow? _inventory;
     private InventorySession? _inventorySession;
@@ -28,6 +41,7 @@ public partial class CharacterPersistencePreview : Node
     private bool _previousInput;
     private Window? _window;
     private bool _previousAutoAcceptQuit,_closing;
+    private Ashenfall.Loot.EncounterRewardCoordinator? _rewards;
 
     public override void _Ready()
     {
@@ -40,10 +54,12 @@ public partial class CharacterPersistencePreview : Node
         _retry = new Button { Text = "Retry", Position = new Vector2(20, 220), Visible = false };
         _retry.Pressed += () => { if (!_loading && PinnedSnapshot is null) _ = LoadAsync(_adventure is not null); };
         layer.AddChild(_retry);
+        _advance=new Button{Text="New encounter",Position=new(240,220),Visible=false};layer.AddChild(_advance);
+        _advance.Pressed+=async()=>{if(!_loading&&_rewards is not null&&await _rewards.AdvanceEncounter()){await _inventorySession!.SynchronizeAsync(ct:_lifetime.Token);await LoadAsync(true);}};
         _inventory=GD.Load<PackedScene>("res://scenes/ui/InventoryWindow.tscn").Instantiate<InventoryWindow>();
         AddChild(_inventory);_inventory.ModalChanged=OnInventoryModal;
         _inventory.BeginEncounter=()=> { if(!_loading && PinnedSnapshot is null) _=LoadAsync(true); };
-        _retry.Text="Enter encounter / retry";
+        _retry.Text="Enter encounter";
         // Loading the playable world must not depend on opening the pack or pressing its entry button.
         _ = LoadAsync(false);
     }
@@ -80,9 +96,20 @@ public partial class CharacterPersistencePreview : Node
         var game=_inventorySession.Game;
         if(game is not null && (game!=_appliedGame || game.StateVersion!=_appliedVersion))
         {
+            var presenter=_adventure.GetNode<DwarfPlayerPresentation>("DwarfPresentation");
+            var equipment=_adventure.GetNodeOrNull<EquipmentPresentationController>("EquipmentPresentation");
+            if(equipment is null){equipment=new EquipmentPresentationController{Name="EquipmentPresentation"};_adventure.AddChild(equipment);equipment.Bind(presenter.Presentation,_adventure.GetNode<PlayerMeleeController>("PlayerMelee"));}
+            equipment.Select(game.State);
             var state=game.State;health.MaximumHealth=state.EffectiveStats.MaxHealth;
             var damage=_adventure.GetNode<MeleeDamageController>("MeleeDamage");damage.Damage=state.EffectiveStats.Damage;
+            damage.DiagnosticWeapon=WeaponLabel(game);
             damage.UpdateAuthoritativeDamage(state.Combat.MinDamage,state.Combat.MaxDamage,(double)state.Combat.CriticalChancePercent,(double)state.Combat.CriticalDamageBonusPercent);
+            var combat=game.CombatView;
+            if(combat.Offense is not null)
+            {
+                health.PhysicalDefense=combat.Defense;
+                _adventure.GetNode<PlayerMeleeController>("PlayerMelee").ConfigureNextOffense(combat.Offense);
+            }
             _appliedGame=game;_appliedVersion=game.StateVersion;
         }
     }
@@ -121,9 +148,27 @@ public partial class CharacterPersistencePreview : Node
                 health.MaximumHealth = snapshot.EffectiveStats.MaxHealth;
                 damage.Damage = snapshot.EffectiveStats.FixedDamage;
                 damage.UseFixedDamageOnly = true;
+                damage.DiagnosticsEnabled=Diagnostics;
+                if(_inventorySession.Game is {} diagnosticGame)damage.DiagnosticWeapon=WeaponLabel(diagnosticGame);
+                // Preview-only, before Health._Ready: initializes both maximum and current HP once.
+                if(Training)adventure.GetNode<HealthComponent>("FallenGuardian/Health").MaximumHealth=100000;
                 if (snapshot.SchemaVersion == 2)
                     damage.ConfigureAuthoritativeDamage(snapshot.EffectiveStats.MinDamage!.Value, snapshot.EffectiveStats.MaxDamage!.Value,
                         snapshot.EffectiveStats.CriticalChancePercent!.Value, snapshot.EffectiveStats.CriticalDamageBonusPercent!.Value);
+                if(_inventorySession.Game is {} current && current.CombatView.Offense is {} offense)
+                {
+                    var accepted=current.CombatView;
+                    health.PhysicalDefense=accepted.Defense;
+                    adventure.GetNode<PlayerMeleeController>("PlayerMelee").ConfigureNextOffense(offense);
+                    var guardian=adventure.GetNode<EnemyController>("FallenGuardian");
+                    var enemy=current.State.Physical!.Enemies.Single(e=>e.Code=="fallen_guardian");
+                    guardian.GetNode<HealthComponent>("Health").PhysicalDefense=new(enemy.Armor,current.State.Physical.Rules);
+                    var enemyDamage=adventure.GetNode<EnemyMeleeDamageController>("EnemyMeleeDamage");
+                    var timing=new AttackTiming((int)System.Math.Round((guardian.AttackWindupDuration+guardian.AttackRecoveryDuration)*1000),
+                        (int)System.Math.Round((guardian.AttackWindupDuration+enemyDamage.ImpactDelay)*1000));
+                    guardian.NextOffense=new(enemy.Damage,enemy.Damage,0,0,timing,2);
+                    guardian.NextOffense.Validate();
+                }
                 if (!startEncounter)
                 {
                     // Reuse the existing world for preparation, without allowing combat before entry.
@@ -139,11 +184,21 @@ public partial class CharacterPersistencePreview : Node
             PinnedSnapshot = startEncounter ? snapshot : null;
             _adventure=adventure;
             AddChild(adventure);
+            // A new world needs its own presentation binding even when the session version is unchanged.
+            _appliedGame=null;_appliedVersion=-1;ApplyCurrentProfile();
+            if(_rewards is not null){RemoveChild(_rewards);_rewards.QueueFree();_rewards=null;}
+            if(_inventorySession.Game?.State.Advanced is not null){
+                _rewards=new Ashenfall.Loot.EncounterRewardCoordinator();AddChild(_rewards);
+                _rewards.Bind(_inventorySession,adventure,_inventory,configuration.Url,configuration.Character,Training,startEncounter);
+            }
             adventure.GetNode<HealthComponent>("World/FutureActors/Player/Health").Died+=()=> { if(_inventorySession is not null) _inventorySession.MutationsAllowed=false; };
             _inventory.SetEncounterStarted(startEncounter);
             if (_retry is not null) _retry.Visible = !startEncounter;
+            if(_advance is not null)_advance.Visible=startEncounter&&_rewards is not null&&!Training;
             if (_status is not null) _status.Text = $"Character: {snapshot.CharacterId}  |  Revision: {snapshot.CharacterRevision}\nLevel: {snapshot.EffectiveStats.Level}  |  Max HP: {snapshot.EffectiveStats.MaxHealth}  |  Fixed damage: {snapshot.EffectiveStats.FixedDamage}\n" +
+                (Training ? "TRAINING: Guardian HP 100000 | " : "") +
                 (startEncounter ? "Catalog pinned | I - Inventory | Local equipment active" : "Camp | I - Inventory | Enter encounter when ready");
+            if(_status is not null&&!Diagnostics)_status.Text=(_inventorySession.Game?.State.Character.Name??"Adventurer")+"  |  I - Equipment & gems\n"+(Training?"Training - rewards disabled":startEncounter?"Defeat the Guardian, collect loot, then choose New encounter.":"Camp - prepare your equipment, then enter the encounter.");
         }
         catch (OperationCanceledException) { }
         catch (InvalidOperationException e)

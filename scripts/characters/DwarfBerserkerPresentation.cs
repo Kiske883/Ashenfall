@@ -18,6 +18,17 @@ public partial class DwarfBerserkerPresentation : Node3D
     [Export] public float RightFootPitch { get; set; }
     [Export(PropertyHint.Range, "0,0.5,0.01")] public double BlendSeconds { get; set; } = 0.20;
     public StringName ActiveClip { get; private set; } = "";
+    // Optional procedural-rig adapter. Null retains the approved two-handed pose exactly.
+    public System.Func<int,(Vector3 Point,Basis Rotation,Vector3 Pole)> EquipmentArmPose {get;set;}
+    public System.Func<Vector3> EquipmentTorsoPose {get;set;}
+    public System.Func<Vector3> EquipmentBodyPose {get;set;}
+    // Optional local-joint equipment presentation. Attack arms bypass target IK; legs retain their existing path.
+    public bool EquipmentUsesLocalPose {get;set;}
+    public System.Action EquipmentLocalPose {get;set;}
+    public Node3D OriginalWeapon=>_axe;
+    public Node3D HandAttachment(bool left)=>_arms[left?0:1].HandGrip;
+    // Provisional rig boundary for future modular armor; no domain code references these nodes.
+    public Node3D ArmorAttachment(string slot)=>slot switch{"head"=>_head,"chest"=>_torso,"legs"=>_pelvis,_=>throw new System.ArgumentException("Unsupported armor presentation anchor.")};
     private Node3D _model, _pelvis, _torso, _head, _beard, _axe;
     private AnimationPlayer _player;
     private Transform3D _pelvisRest, _axeRest;
@@ -97,14 +108,16 @@ public partial class DwarfBerserkerPresentation : Node3D
 
     public void ApplyPose()
     {
-        _pelvis.Transform = new Transform3D(_pelvisRest.Basis, _pelvisRest.Origin + BodyOffset);
-        _torso.Rotation = TorsoRotation; _head.Rotation = HeadRotation; _beard.Rotation = BeardRotation;
+        _pelvis.Transform = new Transform3D(_pelvisRest.Basis, _pelvisRest.Origin + (EquipmentBodyPose?.Invoke() ?? BodyOffset));
+        _torso.Rotation = EquipmentTorsoPose?.Invoke() ?? TorsoRotation; _head.Rotation = HeadRotation; _beard.Rotation = BeardRotation;
         _axe.Transform = new Transform3D(Basis.FromEuler(WeaponRotation), _weaponCenter + WeaponOffset)
             * new Transform3D(Basis.Identity, -_weaponCenter) * _axeRest;
         var weaponBasis = _model.GlobalBasis.Inverse() * _axe.GlobalBasis;
         var torsoBasis = _model.GlobalBasis.Inverse() * _torso.GlobalBasis;
-        foreach (var arm in _arms)
+        for(int armIndex=0;!EquipmentUsesLocalPose&&armIndex<_arms.Count;armIndex++)
         {
+            var arm=_arms[armIndex];
+            if(EquipmentArmPose is not null){var pose=EquipmentArmPose(armIndex);Solve(arm,pose.Point,pose.Pole,pose.Rotation);continue;}
             Solve(arm, ModelPosition(arm.Grip) + weaponBasis * arm.GripOffset, torsoBasis * arm.Pole, weaponBasis);
             // Nested float transforms can leave the actual hand marker a few
             // ten-thousandths from the predicted wrist target after turning.
@@ -114,6 +127,7 @@ public partial class DwarfBerserkerPresentation : Node3D
             if (residual.LengthSquared() < 0.001f * 0.001f)
                 arm.End.GlobalPosition += residual;
         }
+        EquipmentLocalPose?.Invoke();
         for (int i = 0; i < _legs.Count; i++)
         {
             var leg = _legs[i];

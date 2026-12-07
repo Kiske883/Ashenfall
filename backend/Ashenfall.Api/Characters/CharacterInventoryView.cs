@@ -30,14 +30,14 @@ public static class CharacterInventoryViewFactory
             var item=view.ResolveItem(x.ItemDefinitionId);
             var slot=equipment.SingleOrDefault(e=>e.OwnedItemId==x.Id)?.SlotCode;
             var mods=view.ItemModifiers(item.Id).Where(m=>Calculated.Contains(m.StatCode)).OrderBy(m=>m.StatCode).ThenBy(m=>m.ModifierKind)
-                .Select(m=>new ItemModifierView(m.StatCode,m.ModifierKind,m.Amount,m.StatCode is "max_health" or "fixed_damage" ||
+                .Select(m=>new ItemModifierView(m.StatCode,m.ModifierKind,m.Amount,view.IsV3 && m.StatCode=="armor" || m.StatCode is "max_health" or "fixed_damage" ||
                     view.IsV2 && m.StatCode is "min_damage" or "max_damage" or "critical_chance" or "critical_multiplier")).ToArray();
             return new InventoryItemView(x.Id,x.ItemDefinitionId,item.Id,item.Code,item.DisplayName,item.Category,item.Rarity,
                 item.Stackable,x.Quantity,item.MaxStack,item.EquipSlot,item.HandRequirement,slot is not null,slot,mods,item.VisualKey,x.RowRevision);
         }).ToArray();
-        return new(1,character.Id,character.RowRevision,character.ClassDefinitionId,view.ResolveClass(character.ClassDefinitionId).Id,
+        return new(view.IsV3?2:1,character.Id,character.RowRevision,character.ClassDefinitionId,view.ResolveClass(character.ClassDefinitionId).Id,
             view.Active.Release.Id,view.Active.Release.VersionKey,view.Hash,items,
             equipment.OrderBy(x=>x.SlotCode).Select(x=>new EquipmentSlotView(x.SlotCode,x.OwnedItemId,items.Single(i=>i.OwnedItemId==x.OwnedItemId).EffectiveDefinitionId)).ToArray(),
-            stats,view.IsV2?view.Snapshot(character,equipped):null);
+            stats,view.IsV2 && !view.IsV3?view.Snapshot(character,equipped):null);
     }
 }

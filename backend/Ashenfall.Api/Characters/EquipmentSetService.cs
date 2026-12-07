@@ -2,6 +2,7 @@ using System.Text.Json;
 using Ashenfall.Domain;
 using Ashenfall.Api.Catalog.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Ashenfall.Api.Characters;
 
@@ -19,11 +20,31 @@ public sealed class EquipmentReceiptRow
 /// <summary>One shared-publication lock followed by one character lock, including receipt replay.</summary>
 public sealed class EquipmentSetService(CharacterDbContext db)
 {
+    public static EquipmentSetOutcome ReplayReceipt(EquipmentSetRequest request,Guid characterId,EquipmentReceiptRow receipt)
+    {
+        var hash=EquipmentSetProtocol.Fingerprint(request);
+        if(receipt.CharacterId!=characterId || receipt.OperationId!=request.OperationId || receipt.RequestHash!=hash)
+            throw new EquipmentSetConflictException("operation_payload_conflict");
+        var replay=JsonSerializer.Deserialize<EquipmentSetOutcome>(receipt.Outcome)??throw new InvalidOperationException("Invalid stored receipt.");
+        EquipmentSetProtocol.ValidateOutcome(request,replay,characterId);return replay;
+    }
     public async Task<EquipmentSetOutcome> ApplyAsync(string provider,string subject,EquipmentSetRequest request,CancellationToken ct=default)
+    {
+        EquipmentSetProtocol.Validate(request);
+        request=request with { Equipment=Array.AsReadOnly(request.Equipment.ToArray()) };
+        await using var tx=await CatalogPublicationSynchronization.BeginCommandAsync(db,ct);
+        var outcome=await ApplyInTransactionAsync(provider,subject,request,ct);
+        await tx.CommitAsync(ct);return outcome;
+    }
+    /// <summary>Caller owns the transaction and must roll it back on failure. No commit or secondary connection.</summary>
+    public async Task<EquipmentSetOutcome> ApplyInTransactionAsync(string provider,string subject,EquipmentSetRequest request,CancellationToken ct=default)
     {
         string hash=EquipmentSetProtocol.Fingerprint(request);
         request=request with { Equipment=Array.AsReadOnly(request.Equipment.ToArray()) };
-        await using var tx=await CatalogPublicationSynchronization.BeginCommandAsync(db,ct);
+        if(db.Database.CurrentTransaction is null || db.Database.CurrentTransaction.GetDbTransaction().IsolationLevel!=System.Data.IsolationLevel.ReadCommitted)
+            throw new InvalidOperationException("Equipment requires a caller-owned READ COMMITTED transaction.");
+        await db.Database.ExecuteSqlRawAsync("SET LOCAL lock_timeout='8s'",ct);
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock_shared({CatalogPublicationSynchronization.Namespace},{CatalogPublicationSynchronization.Resource})",ct);
         var account=await db.Accounts.AsNoTracking().SingleOrDefaultAsync(x=>x.IdentityProvider==provider && x.ProviderSubject==subject,ct)
             ?? throw new ArgumentException("Account not found.");
         var character=await db.Characters.FromSqlInterpolated($"SELECT * FROM player_characters WHERE account_id={account.Id} AND deleted_at IS NULL FOR UPDATE").SingleOrDefaultAsync(ct)
@@ -31,10 +52,8 @@ public sealed class EquipmentSetService(CharacterDbContext db)
         var receipt=await db.EquipmentReceipts.AsNoTracking().SingleOrDefaultAsync(x=>x.CharacterId==character.Id && x.OperationId==request.OperationId,ct);
         if(receipt is not null)
         {
-            if(receipt.RequestHash!=hash) throw new EquipmentSetConflictException("operation_payload_conflict");
-            var replay=JsonSerializer.Deserialize<EquipmentSetOutcome>(receipt.Outcome) ?? throw new InvalidOperationException("Invalid stored receipt.");
-            EquipmentSetProtocol.ValidateOutcome(request,replay,character.Id);
-            await tx.CommitAsync(ct);return replay;
+            var replay=ReplayReceipt(request,character.Id,receipt);
+            return replay;
         }
         if(character.RowRevision!=request.ExpectedRevision) throw new EquipmentSetConflictException("revision_conflict");
         var view=await ActiveCatalogReader.LoadAsync(db,ct);
@@ -42,7 +61,8 @@ public sealed class EquipmentSetService(CharacterDbContext db)
             throw new EquipmentSetConflictException("catalog_conflict");
         var owned=await db.OwnedItems.AsNoTracking().Where(x=>x.CharacterId==character.Id).ToListAsync(ct);
         var existing=await db.Equipment.Where(x=>x.CharacterId==character.Id).ToListAsync(ct);
-        var bootstrap=SessionBootstrapFactory.Create(view,character,owned,existing);
+        var bootstrap=SessionBootstrapFactory.Create(view,character,owned,existing,await Ashenfall.Api.Advanced.AdvancedPersistence.ItemsAsync(db,character.Id,ct));
+        if(request.ContractVersion!=bootstrap.ContractVersion || request.RulesetVersion!=bootstrap.RulesetVersion) throw new EquipmentSetConflictException("ruleset_conflict");
         GameSession.ValidateEquipment(bootstrap,request.Equipment);
         var stats=GameSession.Calculate(bootstrap,request.Equipment);
         GameSession.Validate(bootstrap with { Equipment=request.Equipment,EffectiveStats=stats.Stats,Combat=stats.Combat },character.Id);
@@ -56,8 +76,8 @@ public sealed class EquipmentSetService(CharacterDbContext db)
             character.RowRevision=checked(character.RowRevision+1);character.UpdatedAt=DateTimeOffset.UtcNow;
             await db.SaveChangesAsync(ct);
         }
-        var outcome=new EquipmentSetOutcome(1,character.Id,request.OperationId,hash,character.RowRevision,request.CatalogReleaseId,request.CatalogHash,changed,Array.AsReadOnly(assignments));
+        var outcome=new EquipmentSetOutcome(request.ContractVersion,character.Id,request.OperationId,hash,character.RowRevision,request.CatalogReleaseId,request.CatalogHash,changed,Array.AsReadOnly(assignments));
         db.EquipmentReceipts.Add(new() { CharacterId=character.Id,OperationId=request.OperationId,RequestHash=hash,Outcome=JsonSerializer.Serialize(outcome),CreatedAt=DateTimeOffset.UtcNow });
-        await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);return outcome;
+        await db.SaveChangesAsync(ct);return outcome;
     }
 }

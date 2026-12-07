@@ -10,8 +10,12 @@ public sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> options)
     public DbSet<EnemyDefinition> Enemies => Set<EnemyDefinition>();
     public DbSet<ItemDefinition> Items => Set<ItemDefinition>();
 
+    public DbSet<CatalogCombatRulesRow> CombatRules => Set<CatalogCombatRulesRow>();
+    public DbSet<ItemCombatTimingRow> WeaponTimings => Set<ItemCombatTimingRow>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        PhysicalCatalogMappings.Apply(modelBuilder);
         modelBuilder.ApplyConfiguration(new CatalogReleaseConfiguration());
         modelBuilder.ApplyConfiguration(new CharacterClassConfiguration());
         modelBuilder.ApplyConfiguration(new EnemyDefinitionConfiguration());

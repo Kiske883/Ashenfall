@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Ashenfall.Tests;
 
-public sealed class PersistedCharacterClientTests
+public sealed partial class PersistedCharacterClientTests
 {
     [Fact]
     public async Task SnapshotV2_requires_complete_bounded_combat_statistics()
@@ -229,6 +229,7 @@ public sealed class PersistedCharacterClientTests
             }
             catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
             catch (SocketException) when (lifetime.IsCancellationRequested) { }
+            catch (ObjectDisposedException) when (lifetime.IsCancellationRequested) { }
         }
         public async ValueTask DisposeAsync()
         {

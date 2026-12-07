@@ -4,6 +4,8 @@ using System.Text.Json;
 using Ashenfall.Api.Catalog.Domain;
 using Ashenfall.Api.Catalog.Services;
 using Ashenfall.Api.Characters;
+using Ashenfall.Domain;
+using CharacterRules=Ashenfall.Api.Characters.CharacterRules;
 
 namespace Ashenfall.CatalogPublisher.Balance;
 
@@ -16,10 +18,10 @@ public static class BalancePlanner
         var after = BalanceParameters.Discover(to).ToDictionary(x => x.Key, x => x.Value);
         return before.Keys.Union(after.Keys).Order(StringComparer.Ordinal)
             .Where(x => !before.ContainsKey(x) || !after.ContainsKey(x) || before[x] != after[x])
-            .Select(x => new BalanceDifference(x, before.GetValueOrDefault(x), after.GetValueOrDefault(x))).ToArray();
+            .Select(x => new BalanceDifference(x, before.GetValueOrDefault(x), after.GetValueOrDefault(x),!before.ContainsKey(x)?"Added":!after.ContainsKey(x)?"Removed":"Modified")).ToArray();
     }
     public static BalancePlan Plan(BalanceState state, Guid operation, string version, IReadOnlyList<BalanceEdit> changes,
-        Guid? configurationId = null, Guid? characterId = null)
+        Guid? configurationId = null, Guid? characterId = null,V3DraftPreparation? preparation=null)
     {
         if (operation == Guid.Empty || string.IsNullOrWhiteSpace(version) || version.Length > 64 || version.Any(char.IsControl))
             throw new ArgumentException("Explicit unique operation ID and version (1..64 characters) are required.");
@@ -27,7 +29,12 @@ public static class BalancePlanner
         var source = state.Catalogs.Single(x => x.Catalog.Release.Id == (configurationId ?? active.Catalog.Release.Id));
         if (source.Catalog.Release.Status is not (CatalogStates.Published or CatalogStates.Retired)) throw new ArgumentException("Configuration source must be published or retired.");
         source.Verify();
+        if(source.IntegrityFormat==CatalogHash.Format) throw new ArgumentException("Historical V1 inspection is supported; planning requires authored versioned combat inputs.");
+        if(active.Ruleset==2 && source.Ruleset!=2 && preparation is null) throw new ArgumentException("V2-to-V3 restoration requires explicit complete structural preparation; no downgrade or invented defaults.");
+        preparation=preparation is null?null:BalancePhysicalPreparation.Normalize(preparation);
         var edited = BalanceJson.Copy(source);
+        if(preparation is not null) BalancePhysicalPreparation.Apply(edited,preparation);
+        if(edited.Ruleset==2) changes=changes.OrderBy(x=>x.Parameter,StringComparer.Ordinal).ToArray();
         BalanceParameters.Edit(edited, changes);
         var diff = Differences(active, edited);
         bool noOp = ConfigurationSignature(active) == ConfigurationSignature(edited);
@@ -35,25 +42,39 @@ public static class BalancePlanner
             throw new ArgumentException("Operation ID or version already exists; choose a new plan identity/version.");
         var candidate = CloneCandidate(state, edited, operation, version);
         Validate(state, candidate);
-        var snapshot = characterId is { } id ? Snapshot(state, noOp ? active : candidate, id) : null;
-        return new BalancePlan(1, operation, version, active.Catalog.Release.Id, active.Hash,
+        var selected=noOp?active:candidate;
+        var snapshot = characterId is { } id && selected.Ruleset!=2 ? Snapshot(state,selected,id) : null;
+        BalancePlanV3? v3=selected.Ruleset==2?new(active.IntegrityFormat,source.IntegrityFormat,CombatCatalogHashV3.Format,2,
+            ConfigurationSignature(candidate),preparation,characterId is {} actor?BalancePhysicalPreparation.Snapshot(state,selected,actor):null,
+            characterId is {} actor2?BalancePhysicalPreparation.Profiles(state,selected,actor2):[],
+            BalancePhysicalPreparation.StructuralDifferences(active,edited),["catalog","hash","mappings","inventory","effective-profiles"]):null;
+        return new BalancePlan(v3 is null?1:2, operation, version, active.Catalog.Release.Id, active.Hash,
             source.Catalog.Release.Id, source.Hash, changes.ToArray(), characterId, noOp ? active.Hash : candidate.Hash, noOp, diff,
-            candidate.ClassLinks.Count, candidate.ItemLinks.Count, snapshot);
+            candidate.ClassLinks.Count, candidate.ItemLinks.Count, snapshot,v3);
     }
 
+    public static void ValidateReplay(BalanceCatalog existing,BalancePlan plan)
+    {
+        existing.Verify();
+        if(existing.Catalog.Release.Id!=plan.OperationId || existing.Hash!=plan.TargetHash || existing.Catalog.Release.VersionKey!=plan.Version ||
+            existing.Catalog.Release.Status is not (CatalogStates.Published or CatalogStates.Retired) ||
+            (plan.FormatVersion==1?plan.V3 is not null || existing.Ruleset!=1:plan.FormatVersion!=2 || plan.V3 is null || existing.Ruleset!=2 ||
+            plan.V3.TargetIntegrityFormat!=existing.IntegrityFormat || plan.V3.TargetRuleset!=2 || plan.V3.CandidateSignature!=ConfigurationSignature(existing)))
+            throw new InvalidOperationException("Operation identity is already used by different content or contract.");
+    }
     public static BalanceCatalog Materialize(BalanceState state, BalancePlan plan)
     {
-        if (plan.FormatVersion != 1 || state.Active.Catalog.Release.Id != plan.ExpectedActiveId || state.Active.Hash != plan.ExpectedActiveHash)
+        if (plan.FormatVersion is not (1 or 2) || (plan.FormatVersion==1 && plan.V3 is not null) || (plan.FormatVersion==2 && plan.V3 is null) || state.Active.Catalog.Release.Id != plan.ExpectedActiveId || state.Active.Hash != plan.ExpectedActiveHash)
             throw new InvalidOperationException("Stale or unsupported plan; replan against the active catalog.");
         var source = state.Catalogs.Single(x => x.Catalog.Release.Id == plan.ConfigurationId);
         if (source.Hash != plan.ConfigurationHash) throw new InvalidOperationException("Configuration source hash changed.");
-        var regenerated = Plan(state, plan.OperationId, plan.Version, plan.Changes, plan.ConfigurationId, plan.CharacterId);
-        if (regenerated.TargetHash != plan.TargetHash || regenerated.NoOp != plan.NoOp ||
+        var regenerated = Plan(state, plan.OperationId, plan.Version, plan.Changes, plan.ConfigurationId, plan.CharacterId,plan.V3?.Preparation);
+        if (regenerated.FormatVersion!=plan.FormatVersion || JsonSerializer.Serialize(regenerated.V3)!=JsonSerializer.Serialize(plan.V3) || regenerated.TargetHash != plan.TargetHash || regenerated.NoOp != plan.NoOp ||
             regenerated.ClassMappings != plan.ClassMappings || regenerated.ItemMappings != plan.ItemMappings ||
             JsonSerializer.Serialize(regenerated.ExpectedSnapshot) != JsonSerializer.Serialize(plan.ExpectedSnapshot) ||
             JsonSerializer.Serialize(regenerated.Differences) != JsonSerializer.Serialize(plan.Differences))
             throw new InvalidOperationException("Plan content changed; obtain a fresh plan.");
-        var edited = BalanceJson.Copy(source); BalanceParameters.Edit(edited, plan.Changes);
+        var edited = BalanceJson.Copy(source); if(plan.V3?.Preparation is {} structural) BalancePhysicalPreparation.Apply(edited,structural); BalanceParameters.Edit(edited, plan.Changes);
         return CloneCandidate(state, edited, plan.OperationId, plan.Version);
     }
 
@@ -71,7 +92,9 @@ public static class BalancePlanner
             Combat = copied.Combat.Select(x => x with { ClassId = classMap[x.ClassId] }).ToList(),
             Levels = copied.Levels.Select(x => x with { ClassId = classMap[x.ClassId] }).ToList(),
             Modifiers = copied.Modifiers.Select(x => x with { ItemId = itemMap[x.ItemId] }).ToList(),
-            ClassLinks = MapHistory(state, classMap, true), ItemLinks = MapHistory(state, itemMap, false) };
+            ClassLinks = MapHistory(state, classMap, true), ItemLinks = MapHistory(state, itemMap, false),
+            IntegrityFormat=copied.IntegrityFormat,
+            Physical=copied.Physical is {} physical?new(physical.Rules,physical.Weapons.Select(w=>w with { ItemDefinitionId=itemMap[w.ItemDefinitionId] }).ToArray()):null };
         release.ContentSha256 = CatalogHash.Compute(candidate.Catalog);
         candidate.Hash = candidate.ComputeHash();
         return candidate;
@@ -121,7 +144,8 @@ public static class BalancePlanner
                 old.HandRequirement != next.HandRequirement || old.Stackable != next.Stackable || old.MaxStack != next.MaxStack)
                 throw new ArgumentException("Historical item identity is incompatible.");
         }
-        if (candidate.Modifiers.Any(x => x.Amount is < -100000 or > 100000 || decimal.Round(x.Amount, 4) != x.Amount ||
+        var supported=new HashSet<string>(["max_health","fixed_damage","strength","dexterity","vitality","armor","min_damage","max_damage","critical_chance","critical_multiplier","attack_speed"]);
+        if (candidate.Modifiers.Any(x => !supported.Contains(x.StatCode) || x.ModifierKind is not ("flat" or "percent") || x.Amount is < -100000 or > 100000 || decimal.Round(x.Amount, 4) != x.Amount ||
             (x.StatCode is "critical_chance" or "critical_multiplier") && x.ModifierKind != "flat"))
             throw new ArgumentException("Invalid modifier precision, kind or bounds.");
         CatalogInventoryCompatibility.Validate(candidate.Catalog, state.Characters, state.OwnedItems, state.Equipment,
@@ -133,7 +157,7 @@ public static class BalancePlanner
                     Experience = l.RequiredTotalXp, RowRevision = 1 };
                 var prospective = Published(candidate);
                 GameplaySnapshotV2Factory.Create(sample, cls, prospective.Release, prospective, candidate.Combat, candidate.Levels,
-                    candidate.Modifiers, candidate.ClassLinks.Select(x => (x.SourceId, x.TargetId)).ToArray(), [], candidate.Hash,
+                    candidate.Modifiers, candidate.ClassLinks.Select(x => (x.SourceId, x.TargetId)).ToArray(), [], candidate.V2Digest(),
                     candidate.ItemLinks.Select(x => (x.SourceId, x.TargetId)).ToArray());
             }
         foreach (var p in state.Characters)
@@ -145,7 +169,11 @@ public static class BalancePlanner
             CharacterRules.ValidateAllocation(p.Experience, p.AllocatedStrength, p.AllocatedDexterity, p.AllocatedVitality,
                 candidate.Levels.Where(x => x.ClassId == target.Id).Select(x => new LevelRuleRow { ClassDefinitionId = x.ClassId,
                     Level = x.Level, RequiredTotalXp = x.RequiredTotalXp, AttributePoints = x.AttributePoints }).ToArray());
-            if (p.DeletedAt is null) Snapshot(state, candidate, p.Id);
+            if (p.DeletedAt is null)
+            {
+                if(candidate.Ruleset==2) { BalancePhysicalPreparation.Snapshot(state,candidate,p.Id);BalancePhysicalPreparation.Profiles(state,candidate,p.Id); }
+                else Snapshot(state,candidate,p.Id);
+            }
         }
     }
 
@@ -156,6 +184,7 @@ public static class BalancePlanner
     }
     public static CharacterGameplaySnapshotV2 Snapshot(BalanceState state, BalanceCatalog candidate, Guid character)
     {
+        if(candidate.Ruleset==2) throw new InvalidOperationException("Use the versioned physical snapshot projection for V3.");
         var player = state.Characters.Single(x => x.Id == character && x.DeletedAt is null);
         var original = state.Catalogs.SelectMany(x => x.Catalog.Classes).Single(x => x.Id == player.ClassDefinitionId);
         var releases = state.Catalogs.Select(x => x.Catalog.Release).ToArray();
@@ -172,7 +201,8 @@ public static class BalancePlanner
     {
         // Ignore version/UUID provenance, preserve authored content including metadata and structure.
         var view = new {
-            Parameters = BalanceParameters.Discover(c).Select(x => new { x.Key, x.Value }).ToArray(),
+            IntegrityFormat=c.IntegrityFormat,Ruleset=c.Ruleset,
+            Parameters = BalanceParameters.Discover(c).Select(x => new { x.Key, Value=x.Value?.ToString("G29",System.Globalization.CultureInfo.InvariantCulture) }).ToArray(),
             Classes = c.Catalog.Classes.OrderBy(x => x.Code).Select(x => new { x.Code, x.DisplayName, x.VisualKey }),
             Enemies = c.Catalog.Enemies.OrderBy(x => x.Code).Select(x => new { x.Code, x.DisplayName, x.VisualKey }),
             Items = c.Catalog.Items.OrderBy(x => x.Code).Select(x => new { x.Code, x.DisplayName, x.VisualKey, x.Category, x.Rarity, x.Stackable, x.MaxStack, x.EquipSlot, x.HandRequirement }) };

@@ -63,7 +63,7 @@ public sealed class EquipmentSynchronization(GameSession game,Func<EquipmentSetR
                         // must not lose its wake-up while this async method is merely returning.
                         if(!game.Dirty) { _status=EquipmentSyncStatus.Saved;_diagnostic="Saved";_running=false;return; }
                         var b=game.Confirmed;
-                        _inFlight=new(1,GameSession.RulesetVersion,Guid.NewGuid(),b.Character.Revision,b.Catalog.ReleaseId,b.Catalog.Hash,
+                        _inFlight=new(b.ContractVersion,b.RulesetVersion,Guid.NewGuid(),b.Character.Revision,b.Catalog.ReleaseId,b.Catalog.Hash,
                             Array.AsReadOnly(game.State.Equipment.ToArray()));
                     }
                     request=_inFlight;_status=EquipmentSyncStatus.Saving;_diagnostic="Saving";

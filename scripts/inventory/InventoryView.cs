@@ -12,7 +12,7 @@ public sealed record InventoryModifier(string StatCode,string ModifierKind,decim
 public sealed record InventoryItem(Guid OwnedItemId,Guid HistoricalDefinitionId,Guid EffectiveDefinitionId,
     string Code,string DisplayName,string Category,string Rarity,bool Stackable,int Quantity,int MaximumStack,
     string? EquipSlot,short? HandRequirement,bool IsEquipped,string? EquippedSlot,
-    IReadOnlyList<InventoryModifier> Modifiers,string? VisualKey,long ItemRevision);
+    IReadOnlyList<InventoryModifier> Modifiers,string? VisualKey,long ItemRevision,string? Inspection=null,bool IsGem=false,string? GemFamily=null);
 public sealed record EquippedSlot(string Slot,Guid OwnedItemId,Guid EffectiveDefinitionId);
 public sealed record InventoryStats(int Level,int MaxHealth,int Damage,int Strength,int Dexterity,int Vitality,int Armor);
 public sealed record InventoryView(int SchemaVersion,Guid CharacterId,long CharacterRevision,Guid HistoricalClassId,
@@ -58,7 +58,7 @@ public sealed record InventoryView(int SchemaVersion,Guid CharacterId,long Chara
         if(s.Level<1 || s.MaxHealth is <1 or >10000 || s.Damage is <0 or >1000 || s.Strength<0 || s.Dexterity<0 || s.Vitality<0 || s.Armor<0 || Items.Select(x=>x.OwnedItemId).Distinct().Count()!=Items.Count || Equipment.Select(x=>x.Slot).Distinct().Count()!=Equipment.Count || Equipment.Select(x=>x.OwnedItemId).Distinct().Count()!=Equipment.Count) throw new InvalidOperationException();
         foreach(var item in Items) {
             if(item.OwnedItemId==Guid.Empty || item.HistoricalDefinitionId==Guid.Empty || item.EffectiveDefinitionId==Guid.Empty || !Text(item.Code,64) || !Text(item.DisplayName,100) ||
-                item.Category is not ("weapon" or "armor" or "consumable" or "quest") || item.Rarity is not ("common" or "uncommon" or "rare" or "epic" or "legendary") ||
+                item.Category is not ("weapon" or "armor" or "consumable" or "quest") || item.Rarity is not ("common" or "uncommon" or "rare" or "epic" or "legendary" or "normal" or "magic" or "extraordinary") ||
                 item.Quantity<1 || item.MaximumStack<1 || item.Quantity>item.MaximumStack || item.ItemRevision<1 || (!item.Stackable && (item.MaximumStack!=1 || item.Quantity!=1)) ||
                 item.EquipSlot is not null && !Slots.Contains(item.EquipSlot) || item.IsEquipped!=(item.EquippedSlot is not null) || item.IsEquipped && item.EquippedSlot!=item.EquipSlot ||
                 item.Category=="weapon" && (item.HandRequirement is not (1 or 2) || item.EquipSlot is not ("main_hand" or "off_hand")) ||
@@ -83,11 +83,12 @@ public sealed record InventoryView(int SchemaVersion,Guid CharacterId,long Chara
 
 public static class InventoryPresentation
 {
+    public static string ItemName(string code,string fallback)=>code switch{"acceptance_gem_strength"=>"Strength shard","acceptance_gem_critical"=>"Keen shard","acceptance_gem_vitality"=>"Vitality shard","acceptance_chest"=>"Ashen cuirass","test_shield"=>"Warden shield",_=>fallback};
     public static int CellCount(int owned)=>Math.Max(40,checked(((owned+7)/8)*8));
     public static string Title(string value)=>CultureInfo.InvariantCulture.TextInfo.ToTitleCase(value.Replace('_',' '));
-    public static string Tooltip(InventoryItem item)=>item.DisplayName+"\n"+Title(item.Rarity)+" · "+Title(item.Category)+
+    public static string Tooltip(InventoryItem item)=>item.DisplayName+"\n"+Title(item.Rarity)+" · "+(item.IsGem?"Gem":Title(item.Category))+
         (item.EquipSlot is null?"":"\nSlot: "+Title(item.EquipSlot))+(item.HandRequirement is null?"":" · "+item.HandRequirement+" hand"+(item.HandRequirement==2?"s":""))+
         (item.Stackable?"\nQuantity: "+item.Quantity+" / "+item.MaximumStack:"")+"\n"+(item.IsEquipped?"Equipped — contributes to stored character profile":"Not equipped — bonuses are inactive")+
-        string.Concat(item.Modifiers.Select(m=>"\n"+(m.Amount>=0?"+":"")+m.Amount.ToString("0.####",CultureInfo.InvariantCulture)+(m.ModifierKind=="percent"?"%":"")+" "+(m.StatCode=="critical_multiplier"?"Critical damage bonus":Title(m.StatCode))+(m.GameplaySupported?"":" (informational; no combat effect)")))+
-        "\nAppearance: "+(item.VisualKey??"Unassigned")+(item.EquipSlot is null || item.Stackable || item.Quantity!=1?"\nCannot be equipped":"\nRight-click to "+(item.IsEquipped?"unequip":"equip"));
+        string.Concat(item.Modifiers.Where(m=>m.Amount!=0).Select(m=>"\n"+(m.Amount>=0?"+":"")+m.Amount.ToString("0.####",CultureInfo.InvariantCulture)+(m.ModifierKind=="percent"?"%":"")+" "+(m.StatCode=="critical_multiplier"?"Critical damage bonus":Title(m.StatCode))+(m.GameplaySupported?"":" (informational; no combat effect)")))+
+        (System.Environment.GetEnvironmentVariable("ASHENFALL_PREVIEW_COMBAT_DIAGNOSTICS")=="1"&&item.Inspection is not null?"\n"+item.Inspection:"")+(item.IsGem?"\nDrag to a compatible empty socket, or select equipment and right-click this gem to insert.":item.EquipSlot is null || item.Stackable || item.Quantity!=1?"\nCannot be equipped":"\nRight-click to "+(item.IsEquipped?"unequip":"equip"));
 }

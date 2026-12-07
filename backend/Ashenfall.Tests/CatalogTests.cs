@@ -109,11 +109,13 @@ public sealed class CatalogTests
     }
 
     [Fact]
-    public void EfModelAndMigrationContainOnlyFourCatalogTablesAndGuards()
+    public void EfModelContainsCoreAndAdditivePhysicalMappingsWhileInitialMigrationRemainsOriginal()
     {
         var options = new DbContextOptionsBuilder<CatalogDbContext>().UseNpgsql().Options;
         using var db = new CatalogDbContext(options);
-        Assert.Equal(4, db.Model.GetEntityTypes().Count());
+        Assert.Equal(6, db.Model.GetEntityTypes().Count());
+        Assert.Contains(db.Model.GetEntityTypes(),x=>x.GetTableName()=="catalog_combat_rules");
+        Assert.Contains(db.Model.GetEntityTypes(),x=>x.GetTableName()=="item_combat_timing");
         var release = db.Model.FindEntityType(typeof(CatalogRelease))!;
         var publishedIndex = Assert.Single(release.GetIndexes(), x => x.GetDatabaseName() == "catalog_one_published");
         Assert.True(publishedIndex.IsUnique);

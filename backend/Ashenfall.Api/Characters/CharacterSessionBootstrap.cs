@@ -9,7 +9,7 @@ public sealed class SessionCapabilityException() : InvalidOperationException("Se
 public static class SessionBootstrapFactory
 {
     public static SessionBootstrap Create(EffectiveCharacterCatalog view,CharacterRow character,
-        IReadOnlyList<OwnedItemRow> owned,IReadOnlyList<EquipmentRow> equipment)
+        IReadOnlyList<OwnedItemRow> owned,IReadOnlyList<EquipmentRow> equipment,AdvancedEquipmentState? advanced=null)
     {
         view.Validate();
         if(!view.IsV2) throw new SessionCapabilityException();
@@ -22,9 +22,9 @@ public static class SessionBootstrapFactory
         var definitions=owned.Select(x=>view.ResolveItem(x.ItemDefinitionId)).DistinctBy(x=>x.Id).OrderBy(x=>x.Id).ToArray();
         var result=view.Calculate(character,equipment.Select(x=>owned.Single(i=>i.Id==x.OwnedItemId).ItemDefinitionId).ToArray());
         var stats=result.Stats;var fight=result.Combat!;
-        var bootstrap=new SessionBootstrap(GameSession.ContractVersion,GameSession.RulesetVersion,
+        var bootstrap=new SessionBootstrap(view.IsV3?2:1,view.IsV3?2:1,
             new(character.Id,character.CharacterName,character.ClassDefinitionId,cls.Id,character.RowRevision,CharacterRules.Input(character)),
-            new(view.Active.Release.Id,view.Active.Release.VersionKey,view.Hash,GameSession.HashFormat),
+            new(view.Active.Release.Id,view.Active.Release.VersionKey,view.Hash,view.HashFormat),
             new(cls.Id,cls.Code,cls.VisualKey,cls.BaseMaxHealth,cls.FixedDamage,cls.BaseStrength??0,cls.BaseDexterity??0,
                 cls.BaseVitality??0,cls.BaseArmor??0,combat.MinDamage,combat.MaxDamage,combat.CriticalChancePercent,combat.CriticalDamageBonusPercent),
             levels,definitions.Select(d=>new SessionDefinition(d.Id,d.Code,d.DisplayName,d.Category,d.Rarity,d.Stackable,d.MaxStack,d.EquipSlot,d.HandRequirement,d.VisualKey)).ToArray(),
@@ -34,7 +34,14 @@ public static class SessionBootstrapFactory
             inventory.Items.Select(x=>new SessionItem(x.OwnedItemId,x.HistoricalDefinitionId,x.EffectiveDefinitionId,x.Quantity,x.ItemRevision)).ToArray(),
             equipment.Select(x=>new SessionEquipment(x.SlotCode,x.OwnedItemId)).ToArray(),
             new(stats.Level,stats.MaxHealth,stats.Damage,stats.Strength,stats.Dexterity,stats.Vitality,stats.Armor),
-            new(fight.MinDamage,fight.MaxDamage,fight.CriticalChancePercent,fight.CriticalDamageBonusPercent));
+            new(fight.MinDamage,fight.MaxDamage,fight.CriticalChancePercent,fight.CriticalDamageBonusPercent),
+            view.IsV3?new(view.Physical!.Rules,new(cls.AttackCycleMs,cls.ImpactMs),
+                view.Physical.Weapons.Where(w=>definitions.Any(d=>d.Id==w.ItemDefinitionId)).ToArray(),
+                view.Active.Enemies.Select(e=>new EnemyCombatDefinition(e.Id,e.Code,e.FixedDamage,e.BaseArmor??0)).ToArray()):null);
+        if(advanced is not null) {
+            bootstrap=bootstrap with{Advanced=advanced};var calculated=GameSession.Calculate(bootstrap,bootstrap.Equipment);
+            bootstrap=bootstrap with{EffectiveStats=calculated.Stats,Combat=calculated.Combat};
+        }
         // Check the projected inputs independently against the trusted server result before serialization.
         return GameSession.Initialize(bootstrap,character.Id).State;
     }
@@ -53,7 +60,7 @@ public sealed class CharacterSessionBootstrapReader(CharacterDbContext db)
         var view=await ActiveCatalogReader.LoadAsync(db,ct);
         var owned=await db.OwnedItems.AsNoTracking().Where(x=>x.CharacterId==character.Id).ToListAsync(ct);
         var equipment=await db.Equipment.AsNoTracking().Where(x=>x.CharacterId==character.Id).ToListAsync(ct);
-        var result=SessionBootstrapFactory.Create(view,character,owned,equipment);
+        var result=SessionBootstrapFactory.Create(view,character,owned,equipment,await Ashenfall.Api.Advanced.AdvancedPersistence.ItemsAsync(db,character.Id,ct));
         await tx.CommitAsync(ct);return result;
     }
 }
