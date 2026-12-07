@@ -1,0 +1,296 @@
+{
+  "schemaVersion": 1,
+  "version": "synthetic-rewards-v1",
+  "catalogHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "mapKey": "preview",
+  "mapRevision": 1,
+  "bounds": {
+    "minimum": {
+      "x": -20,
+      "y": -2,
+      "z": -20
+    },
+    "maximum": {
+      "x": 20,
+      "y": 5,
+      "z": 20
+    }
+  },
+  "pickupRadius": 2,
+  "verticalTolerance": 0.75,
+  "spawns": [
+    {
+      "key": "guardian",
+      "enemyCode": "fallen_guardian",
+      "anchor": {
+        "x": 0,
+        "y": 0,
+        "z": -5
+      }
+    }
+  ],
+  "rewards": [
+    {
+      "enemyCode": "fallen_guardian",
+      "characterExperience": 25,
+      "equipmentExperience": 10,
+      "dropBasisPoints": 3000,
+      "choices": [
+        {
+          "generationVersion": "synthetic-guardian_sword",
+          "weight": 1
+        }
+      ],
+      "equipmentDistribution": null
+    }
+  ],
+  "generators": [
+    {
+      "schemaVersion": 1,
+      "version": "synthetic-guardian_sword",
+      "definitionId": "ee000000-0000-0000-0000-000000000011",
+      "definitionCode": "guardian_sword",
+      "category": "weapon",
+      "equipSlot": "main_hand",
+      "handRequirement": 1,
+      "stackable": false,
+      "maximumStack": 1,
+      "kind": "equipment",
+      "gemTag": "",
+      "allowedGemTags": [
+        "ruby"
+      ],
+      "requiredCharacterLevel": 1,
+      "initialLevel": {
+        "minimum": 1,
+        "maximum": 2
+      },
+      "progression": {
+        "version": "synthetic-curve-v1",
+        "thresholds": [
+          0,
+          10,
+          30,
+          60,
+          100
+        ],
+        "perLevel": [
+          {
+            "stat": "min_damage",
+            "kind": "flat",
+            "amount": 1
+          },
+          {
+            "stat": "max_damage",
+            "kind": "flat",
+            "amount": 1
+          }
+        ]
+      },
+      "baseStats": [
+        {
+          "stat": "min_damage",
+          "kind": "flat",
+          "amount": {
+            "minimum": 8,
+            "maximum": 10
+          }
+        },
+        {
+          "stat": "max_damage",
+          "kind": "flat",
+          "amount": {
+            "minimum": 13,
+            "maximum": 16
+          }
+        }
+      ],
+      "rarities": [
+        {
+          "id": "normal",
+          "weight": 60,
+          "enchantments": {
+            "minimum": 0,
+            "maximum": 0
+          },
+          "sockets": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "maximumLevel": {
+            "minimum": 2,
+            "maximum": 5
+          },
+          "allowedEnchantments": []
+        },
+        {
+          "id": "magic",
+          "weight": 25,
+          "enchantments": {
+            "minimum": 1,
+            "maximum": 1
+          },
+          "sockets": {
+            "minimum": 1,
+            "maximum": 2
+          },
+          "maximumLevel": {
+            "minimum": 2,
+            "maximum": 5
+          },
+          "allowedEnchantments": [
+            "sturdy",
+            "vital"
+          ]
+        },
+        {
+          "id": "extraordinary",
+          "weight": 12,
+          "enchantments": {
+            "minimum": 2,
+            "maximum": 2
+          },
+          "sockets": {
+            "minimum": 1,
+            "maximum": 2
+          },
+          "maximumLevel": {
+            "minimum": 2,
+            "maximum": 5
+          },
+          "allowedEnchantments": [
+            "sturdy",
+            "vital"
+          ]
+        },
+        {
+          "id": "legendary",
+          "weight": 3,
+          "enchantments": {
+            "minimum": 2,
+            "maximum": 2
+          },
+          "sockets": {
+            "minimum": 2,
+            "maximum": 2
+          },
+          "maximumLevel": {
+            "minimum": 3,
+            "maximum": 5
+          },
+          "allowedEnchantments": [
+            "sturdy",
+            "vital"
+          ]
+        }
+      ],
+      "enchantments": [
+        {
+          "id": "sturdy",
+          "effectKind": "numeric",
+          "stat": "armor",
+          "kind": "flat",
+          "amount": {
+            "minimum": 1,
+            "maximum": 3
+          },
+          "weight": 1,
+          "exclusionGroup": "armor"
+        },
+        {
+          "id": "vital",
+          "effectKind": "numeric",
+          "stat": "max_health",
+          "kind": "flat",
+          "amount": {
+            "minimum": 2,
+            "maximum": 5
+          },
+          "weight": 1,
+          "exclusionGroup": "health"
+        }
+      ],
+      "receivesExperience": true,
+      "weaponTiming": {
+        "cycleMs": 1400,
+        "impactMs": 774,
+        "recoveryMs": 626
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "version": "synthetic-test_ruby",
+      "definitionId": "ee000000-0000-0000-0000-000000000021",
+      "definitionCode": "test_ruby",
+      "category": "consumable",
+      "equipSlot": null,
+      "handRequirement": null,
+      "stackable": false,
+      "maximumStack": 1,
+      "kind": "gem",
+      "gemTag": "ruby",
+      "allowedGemTags": [
+        "ruby"
+      ],
+      "requiredCharacterLevel": 1,
+      "initialLevel": {
+        "minimum": 1,
+        "maximum": 2
+      },
+      "progression": {
+        "version": "synthetic-curve-v1",
+        "thresholds": [
+          0,
+          10,
+          30,
+          60,
+          100
+        ],
+        "perLevel": [
+          {
+            "stat": "armor",
+            "kind": "flat",
+            "amount": 0
+          },
+          {
+            "stat": "max_damage",
+            "kind": "flat",
+            "amount": 0
+          }
+        ]
+      },
+      "baseStats": [
+        {
+          "stat": "armor",
+          "kind": "flat",
+          "amount": {
+            "minimum": 2,
+            "maximum": 4
+          }
+        }
+      ],
+      "rarities": [
+        {
+          "id": "normal",
+          "weight": 1,
+          "enchantments": {
+            "minimum": 0,
+            "maximum": 0
+          },
+          "sockets": {
+            "minimum": 0,
+            "maximum": 0
+          },
+          "maximumLevel": {
+            "minimum": 2,
+            "maximum": 5
+          },
+          "allowedEnchantments": []
+        }
+      ],
+      "enchantments": [],
+      "receivesExperience": false,
+      "weaponTiming": null
+    }
+  ]
+}

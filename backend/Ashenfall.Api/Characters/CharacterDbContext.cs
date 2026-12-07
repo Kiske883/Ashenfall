@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Ashenfall.Api.Catalog.Domain;
+using Ashenfall.Api.Catalog.Persistence;
 
 namespace Ashenfall.Api.Characters;
 
@@ -58,17 +60,36 @@ public sealed class ItemModifierRow
     public decimal Amount { get; set; }
 }
 
-public sealed class CharacterDbContext(DbContextOptions<CharacterDbContext> options) : DbContext(options)
+public sealed class CharacterDbContext(DbContextOptions<CharacterDbContext> options, IConfiguration? configuration=null) : DbContext(options)
 {
+    public bool AdvancedEnabled=>configuration?["ASHENFALL_ADVANCED_ITEMS_ENABLED"]=="1";
     public DbSet<AccountRow> Accounts => Set<AccountRow>();
+    public DbSet<EquipmentReceiptRow> EquipmentReceipts => Set<EquipmentReceiptRow>();
     public DbSet<CharacterRow> Characters => Set<CharacterRow>();
     public DbSet<OwnedItemRow> OwnedItems => Set<OwnedItemRow>();
     public DbSet<EquipmentRow> Equipment => Set<EquipmentRow>();
     public DbSet<LevelRuleRow> LevelRules => Set<LevelRuleRow>();
     public DbSet<ItemModifierRow> ItemModifiers => Set<ItemModifierRow>();
+    public DbSet<CharacterClass> SnapshotClasses => Set<CharacterClass>();
+    public DbSet<CatalogRelease> SnapshotReleases => Set<CatalogRelease>();
+    public DbSet<EnemyDefinition> SnapshotEnemies => Set<EnemyDefinition>();
+    public DbSet<ItemDefinition> SnapshotItems => Set<ItemDefinition>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        Ashenfall.Api.Advanced.AdvancedMappings.Configure(model);
+        model.Entity<EquipmentReceiptRow>(e=> {
+            e.ToTable("equipment_operation_receipts");e.HasKey(x=>new { x.CharacterId,x.OperationId });
+            e.Property(x=>x.CharacterId).HasColumnName("character_id");e.Property(x=>x.OperationId).HasColumnName("operation_id");
+            e.Property(x=>x.RequestHash).HasColumnName("request_sha256").HasMaxLength(64);
+            e.Property(x=>x.Outcome).HasColumnName("outcome_json").HasColumnType("jsonb");
+            e.Property(x=>x.CreatedAt).HasColumnName("created_at");
+            e.HasOne<CharacterRow>().WithMany().HasForeignKey(x=>x.CharacterId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.ApplyConfiguration(new CatalogReleaseConfiguration());
+        model.ApplyConfiguration(new CharacterClassConfiguration());
+        model.ApplyConfiguration(new EnemyDefinitionConfiguration());
+        model.ApplyConfiguration(new ItemDefinitionConfiguration());
         model.Entity<AccountRow>(e => { e.ToTable("accounts"); e.HasKey(x => x.Id);
             e.Property(x => x.Id).HasColumnName("id");
             e.Property(x => x.IdentityProvider).HasColumnName("identity_provider");

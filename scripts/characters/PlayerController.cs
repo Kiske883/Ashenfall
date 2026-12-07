@@ -28,6 +28,7 @@ public partial class PlayerController : CharacterBody3D
     public bool HasDestination { get; private set; }
     public Vector3 Destination { get; private set; }
     /// <summary>Optional physics-time click resolver. Returning true consumes this click before ground picking.</summary>
+    public event Action MovementCommandAccepted;
     public Func<Vector2, bool> TryConsumeWorldClick { get; set; }
     public bool MovementLocked { get; private set; }
     public Vector3 VisualForward => -_visual.GlobalBasis.Z;
@@ -82,7 +83,10 @@ public partial class PlayerController : CharacterBody3D
     /// <summary>Projects a plane request to the mesh; the cursor is not limited by world bounds.</summary>
     public bool TrySetProjectedDestination(Vector3 point) => TrySetNavigationDestination(point, true);
 
-    private bool TrySetNavigationDestination(Vector3 point, bool allowDistantProjection)
+    /// <summary>Internal target navigation preserves its owning attack intent; it is not a voluntary movement command.</summary>
+    internal bool TrySetAttackApproachDestination(Vector3 point) => TrySetNavigationDestination(point, false, false);
+
+    private bool TrySetNavigationDestination(Vector3 point, bool allowDistantProjection, bool voluntary = true)
     {
         if (!InputEnabled || !point.IsFinite()) return false;
         var map = _agent.GetNavigationMap();
@@ -98,6 +102,7 @@ public partial class PlayerController : CharacterBody3D
         if (HasDestination && HorizontalDistance(closest, Destination) < 0.25f) return true;
         var path = NavigationServer3D.MapGetPath(map, GlobalPosition, closest, true);
         if (path.Length == 0 || path[path.Length - 1].DistanceTo(closest) > 0.25f) return false;
+        if (voluntary) MovementCommandAccepted?.Invoke();
         Destination = closest;
         _agent.TargetPosition = closest;
         HasDestination = true;
@@ -110,6 +115,13 @@ public partial class PlayerController : CharacterBody3D
     {
         HasDestination = false;
         _stuckTime = 0;
+    }
+
+    /// <summary>Modal UI discards queued/held pointer orders before suspending the encounter.</summary>
+    public void CancelPointerOrders()
+    {
+        _mouseHeld = _pendingClick = false;
+        CancelDestination();
     }
 
     /// <summary>Suppresses horizontal motion for a committed action; gravity and queued mouse orders remain active.</summary>

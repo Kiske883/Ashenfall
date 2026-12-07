@@ -1,5 +1,6 @@
 using Ashenfall.Enemies;
 using Godot;
+using Ashenfall.Domain;
 
 namespace Ashenfall.Combat;
 
@@ -22,6 +23,7 @@ public partial class EnemyMeleeDamageController : Node
     public int LastConsumedSequence { get; private set; }
     public int SuccessfulHits { get; private set; }
     public int PendingSequence => _pendingSequence;
+    private readonly ICombatRandom _random=new SystemCombatRandom();
     private int _pendingSequence;
     private Node3D _committedTarget;
     private float _remaining;
@@ -91,7 +93,12 @@ public partial class EnemyMeleeDamageController : Node
             body.GetNodeOrNull<HealthComponent>("Health") != TargetHealth ||
             !MeleeImpactValidator.CanHit(Actor, body, Actor.EffectiveAttackRange)) return;
         int amount = Damage;
-        if (OS.IsDebugBuild() && (DevelopmentVariableDamage ||
+        if(Actor.CommittedOffense is {} offense)
+        {
+            var defense=TargetHealth.PhysicalDefense??throw new System.InvalidOperationException("Physical target defense missing.");
+            var result=PhysicalCombat.Resolve(offense,defense,_random);amount=result.FinalDamage;LastImpactCritical=result.Critical;
+        }
+        else if (OS.IsDebugBuild() && (DevelopmentVariableDamage ||
             System.Environment.GetEnvironmentVariable("ASHENFALL_DEV_VARIABLE_DAMAGE") == "1"))
         {
             var result = CombatDamageCalculator.Calculate(new CombatDamageProfile(
@@ -100,10 +107,11 @@ public partial class EnemyMeleeDamageController : Node
             amount = result.FinalDamage;
             LastImpactCritical = result.Critical;
         }
+        int before = TargetHealth.CurrentHealth;
         if (amount > 0 && TargetHealth.ApplyDamage(amount))
         {
             SuccessfulHits++;
-            EmitSignal(SignalName.DamageApplied, target, amount, sequence);
+            EmitSignal(SignalName.DamageApplied, target, before - TargetHealth.CurrentHealth, sequence);
         }
     }
 }

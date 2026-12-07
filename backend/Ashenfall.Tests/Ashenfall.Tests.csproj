@@ -6,22 +6,51 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="../Ashenfall.Api/Advanced/AdvancedPolicyProvisioner.cs" Link="SourceReview/AdvancedPolicyProvisioner.cs.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../../tests/fixtures/AdvancedAcceptanceFixture.cs" Link="Fixtures/AdvancedAcceptanceFixture.cs" />
+    <ProjectReference Include="../Ashenfall.AcceptanceFixture/Ashenfall.AcceptanceFixture.csproj" ReferenceOutputAssembly="false" />
+    <Compile Include="../../tests/fixtures/AdvancedSyntheticStore.cs" Link="Fixtures/AdvancedSyntheticStore.cs" />
+    <Compile Include="../../tests/fixtures/AdvancedFixture.cs" Link="Fixtures/AdvancedFixture.cs" />
+    <Compile Include="../../tests/fixtures/PhysicalSessionFixture.cs" Link="Fixtures/PhysicalSessionFixture.cs" />
+    <Compile Include="../../tests/fixtures/SessionFixture.cs" Link="Fixtures/SessionFixture.cs" />
+    <Compile Include="../../scripts/characters/PersistedCharacterClient.Advanced.cs" Link="GodotCharacter/PersistedCharacterClient.Advanced.cs" />
+    <Compile Include="../../scripts/inventory/ItemVisualIdentity.cs" Link="GodotInventory/ItemVisualIdentity.cs" />
+    <Compile Include="../../scripts/inventory/AdvancedJournal.cs" Link="GodotInventory/AdvancedJournal.cs" />
+    <Compile Include="../../scripts/characters/PersistedCharacterClient.EquipmentSet.cs" Link="GodotCharacter/PersistedCharacterClient.EquipmentSet.cs" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" PrivateAssets="all" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.34" />
     <ProjectReference Include="..\Ashenfall.Api\Ashenfall.Api.csproj" />
+    <ProjectReference Include="../Ashenfall.LatencyProxy/Ashenfall.LatencyProxy.csproj" />
     <ProjectReference Include="..\Ashenfall.CatalogPublisher\Ashenfall.CatalogPublisher.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="../../tests/fixtures/advanced-gameplay-policy.synthetic-v1.json" Link="Fixtures/advanced-gameplay-policy.synthetic-v1.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../tests/fixtures/advanced-equipment-acceptance.synthetic-v1.json" Link="Fixtures/advanced-equipment-acceptance.synthetic-v1.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../MigrationReview/AdvancedEquipment09D4.Test*.sql" Link="MigrationReview/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../MigrationReview/PhysicalCombat09D3C2.Test*.sql" Link="MigrationReview/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../MigrationReview/EquipmentReceipts09D3B3.Test*.sql" Link="MigrationReview/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\MigrationReview\CharacterPersistence09B.sql" Link="MigrationReview\CharacterPersistence09B.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\MigrationReview\InitialRpgCatalog.sql" Link="MigrationReview\InitialRpgCatalog.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\MigrationReview\CharacterPersistence09B.Rollback.sql" Link="MigrationReview\CharacterPersistence09B.Rollback.sql" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\..\scripts\catalog\CatalogData.cs" Link="GodotCatalog\CatalogData.cs" />
     <Compile Include="..\..\scripts\catalog\CatalogContentHash.cs" Link="GodotCatalog\CatalogContentHash.cs" />
     <Compile Include="..\..\scripts\catalog\CatalogCodec.cs" Link="GodotCatalog\CatalogCodec.cs" />
     <Compile Include="..\..\scripts\catalog\CatalogApiClient.cs" Link="GodotCatalog\CatalogApiClient.cs" />
+    <Compile Include="..\..\scripts\characters\PersistedCharacterClient.cs" Link="GodotCharacter\PersistedCharacterClient.cs" />
+    <Compile Include="..\..\scripts\characters\PersistedCharacterClient.Inventory.cs" Link="GodotCharacter\PersistedCharacterClient.Inventory.cs" />
+    <Compile Include="..\..\scripts\characters\PersistedCharacterClient.Session.cs" Link="GodotCharacter\PersistedCharacterClient.Session.cs" />
+    <Compile Include="..\..\scripts\inventory\SessionInventoryProjection.cs" Link="GodotInventory\SessionInventoryProjection.cs" />
+    <Compile Include="..\..\scripts\inventory\InventoryView.cs" Link="GodotInventory\InventoryView.cs" />
+    <Compile Include="..\..\scripts\inventory\InventorySession.cs" Link="GodotInventory\InventorySession.cs" />
     <Compile Include="..\..\scripts\catalog\CatalogService.cs" Link="GodotCatalog\CatalogService.cs" />
     <Compile Include="..\..\scripts\catalog\GameplayStatsResolver.cs" Link="GodotCatalog\GameplayStatsResolver.cs" />
-    <Compile Include="..\..\scripts\combat\CombatDamageCalculator.cs" Link="Combat\CombatDamageCalculator.cs" />
   </ItemGroup>
+  <Target Name="CopyAcceptanceFixture" AfterTargets="Build">
+    <ItemGroup>
+      <AcceptanceFixtureFiles Include="../Ashenfall.AcceptanceFixture/bin/$(Configuration)/net8.0/*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(AcceptanceFixtureFiles)" DestinationFolder="$(OutDir)AcceptanceFixture" />
+  </Target>
 </Project>

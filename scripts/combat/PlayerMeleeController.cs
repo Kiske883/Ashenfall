@@ -1,5 +1,6 @@
 using Ashenfall.Characters;
 using Godot;
+using Ashenfall.Domain;
 
 namespace Ashenfall.Combat;
 
@@ -21,6 +22,18 @@ public partial class PlayerMeleeController : Node
     [Export(PropertyHint.Range, "1,30,0.5")] public float ApproachTimeout { get; set; } = 12f;
     [Export] public Key AttackKey { get; set; } = Key.Space;
 
+    private readonly AttackCadence _cadence=new();
+    private OffensiveProfile _nextOffense;
+    public OffensiveProfile CommittedOffense {get;private set;}
+    public float CommittedDuration=>_activeAttackDuration;
+    public float CommittedElapsed=>_attackElapsed;
+    public bool UsesPhysicalRules=>_nextOffense is not null;
+    public double CadenceRemaining=>_cadence.Remaining;
+    public void ConfigureNextOffense(OffensiveProfile profile)
+    {
+        profile.Validate();_nextOffense=profile;
+        if(Actor!=null) ProcessPhysicsPriority=Actor.ProcessPhysicsPriority+1;
+    }
     public MeleeState State { get; private set; }
     public MeleeTarget SelectedTarget { get; private set; }
     public Node3D FacingTarget { get; private set; }
@@ -48,13 +61,15 @@ public partial class PlayerMeleeController : Node
         _agent = Actor.GetNode<NavigationAgent3D>("NavigationAgent3D");
         // The movement actor owns the only click decision, inside its safe physics tick.
         Actor.TryConsumeWorldClick = TryConsumeWorldClick;
-        ProcessPhysicsPriority = Actor.ProcessPhysicsPriority - 1;
+        Actor.MovementCommandAccepted+=OnMovementCommand;
+        ProcessPhysicsPriority = Actor.ProcessPhysicsPriority + (_nextOffense is null?-1:1);
     }
 
     public override void _ExitTree()
     {
         if (!GodotObject.IsInstanceValid(Actor)) return;
         if (Actor.TryConsumeWorldClick?.Target == this) Actor.TryConsumeWorldClick = null;
+        Actor.MovementCommandAccepted-=OnMovementCommand;
         if (!Defeated) Actor.SetMovementLocked(false);
     }
 
@@ -70,7 +85,7 @@ public partial class PlayerMeleeController : Node
     /// <summary>Input-independent command entry point for a future authority/transport adapter.</summary>
     public bool IssueAttack(MeleeTarget target)
     {
-        if (Defeated || Actor == null || !Actor.InputEnabled || State == MeleeState.Attack ||
+        if (Defeated || Actor == null || !Actor.InputEnabled || State == MeleeState.Attack || (target == null && _nextOffense is not null && !_cadence.Ready) ||
             (target != null && !IsValid(target))) return false;
         SelectedTarget = target;
         Actor.CancelDestination();
@@ -112,6 +127,9 @@ public partial class PlayerMeleeController : Node
         return false;
     }
 
+    public void CancelAttackIntent(){if(State==MeleeState.Attack)InterruptAttack();else CancelTargetOrder();}
+    private void OnMovementCommand() { if(_nextOffense is null) return; if(State==MeleeState.Attack) InterruptAttack();else CancelTargetOrder(); }
+
     private static bool IsValid(MeleeTarget target) => GodotObject.IsInstanceValid(target) &&
         target.IsInsideTree() && target.CanBeTargeted && GodotObject.IsInstanceValid(target.Actor);
 
@@ -128,15 +146,17 @@ public partial class PlayerMeleeController : Node
 
     private void BeginAttack()
     {
+        if(_nextOffense is not null && !_cadence.Commit(_nextOffense.Timing)) return;
+        CommittedOffense=_nextOffense;
         State = MeleeState.Attack;
-        _activeAttackDuration = Mathf.Max(0.1f, AttackDuration);
-        _activeImpactTime = Mathf.Clamp(ImpactFraction, 0, 1) * _activeAttackDuration;
+        _activeAttackDuration = CommittedOffense is {} offense?offense.Timing.CycleMs/1000f:Mathf.Max(0.1f, AttackDuration);
+        _activeImpactTime = CommittedOffense is {} captured?captured.Timing.ImpactMs/1000f:Mathf.Clamp(ImpactFraction, 0, 1) * _activeAttackDuration;
         AttackRemaining = _activeAttackDuration;
         _attackElapsed = 0;
         _impactIssued = false;
         CommittedTarget = IsValid(SelectedTarget) ? SelectedTarget : null;
         Actor.CancelDestination();
-        Actor.SetMovementLocked(true);
+        Actor.SetMovementLocked(CommittedOffense is null);
         AttackSequence = checked(AttackSequence + 1);
         EmitSignal(SignalName.AttackStarted, CommittedTarget?.Actor,
             AttackSequence);
@@ -144,10 +164,11 @@ public partial class PlayerMeleeController : Node
 
     public override void _PhysicsProcess(double delta)
     {
+        _cadence.Advance(delta);
         if (State == MeleeState.Attack)
         {
             // A deliberate WASD retreat wins before this tick can emit an impact.
-            if (ManualMoveHeld()) { InterruptAttack(); return; }
+            if (Actor.InputEnabled && ManualMoveHeld()) { InterruptAttack(); return; }
             _attackElapsed += (float)delta;
             AttackRemaining = Mathf.Max(0, _activeAttackDuration - _attackElapsed);
             if (!_impactIssued && _attackElapsed >= _activeImpactTime)
@@ -156,7 +177,7 @@ public partial class PlayerMeleeController : Node
                 ImpactSequence = AttackSequence;
                 EmitSignal(SignalName.AttackImpact, CommittedTarget, AttackSequence);
             }
-            if (AttackRemaining <= 0)
+            if (AttackRemaining <= 0 || (CommittedOffense is not null && _cadence.Ready))
             {
                 State = MeleeState.Idle;
                 FacingTarget = null;
@@ -198,8 +219,8 @@ public partial class PlayerMeleeController : Node
         if (endpoint.DistanceTo(targetActor.GlobalPosition) > 0.5f) { CancelTargetOrder(); return; }
         var path = NavigationServer3D.MapGetPath(map, Actor.GlobalPosition, endpoint, true);
         if (path.Length < 2) { CancelTargetOrder(); return; }
-        // Stop one arrival tolerance before the target's center-based melee radius.
-        float retreat = Mathf.Max(0.05f, Mathf.Max(0.7f, MeleeRange) - Actor.ArrivalDistance + 0.02f);
+        // Account for arrival tolerance and stop slightly inside the valid melee radius.
+        float retreat = Mathf.Max(0.05f, Mathf.Max(0.7f, MeleeRange) - Actor.ArrivalDistance - 0.02f);
         var waypoint = endpoint;
         for (int i = path.Length - 1; i > 0; i--)
         {
@@ -214,7 +235,7 @@ public partial class PlayerMeleeController : Node
             retreat -= length;
             waypoint = path[i - 1];
         }
-        if (!Actor.TrySetDestination(waypoint)) CancelTargetOrder();
+        if (!Actor.TrySetAttackApproachDestination(waypoint)) CancelTargetOrder();
     }
 
     private bool ManualMoveHeld() => Input.GetVector(Actor.MoveLeftAction, Actor.MoveRightAction,

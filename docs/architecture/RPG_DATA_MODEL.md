@@ -1,5 +1,7 @@
 # RPG data model proposal
 
+**Current implementation addendum (2026-12-06):** the 09A.2 proposal below is historical. The additive 09D.4 equipment/reward model is implemented in source and SQL artifacts, with offline validation only. See [advanced equipment architecture](MILESTONE_09D_4_ADVANCED_EQUIPMENT_AND_PERSISTENT_LOOT_DESIGN.md) and [implementation evidence](MILESTONE_09D_4_ADVANCED_EQUIPMENT_IMPLEMENTATION_REPORT.md). No database inspection or migration was performed by 09D.4.
+
 **Design only; final 09A.2 review.** Four tables are proposed for the first catalog implementation; seven are reserved for later milestones. The SQL companion contains the same 11 proposed tables and is **NOT APPROVED FOR EXECUTION**. Published catalog rows are immutable; runtime spawn state is not a database row.
 
 ## Relationships
@@ -67,3 +69,26 @@ Minimum/maximum damage, critical chance, critical multiplier and attack-speed mo
 - **Deletion:** catalog releases/definitions are retained (`RESTRICT`) while referenced. Account deletion is an explicit future privacy workflow; characters are soft-deleted for gameplay, with controlled purge cascading inventory/exploration. Owned-item deletion releases an equipment slot. `updated_at` and revision columns on mutable rows are set/incremented by the backend within each write transaction.
 - **One-character limit:** `accounts 1:N player_characters` remains relationally valid. `MaxCharactersPerAccount=1` is an API business rule. The create transaction locks the account row (`SELECT ... FOR UPDATE`), counts non-deleted characters, then inserts before commit. All writers use this path and DB roles deny direct client writes. A unique one-character DB constraint would prevent raising the limit later. [PostgreSQL row-lock rules](https://www.postgresql.org/docs/current/explicit-locking.html) support this serialization pattern.
 - **Fog of War:** persist only the discovered bitset per character/map revision/chunk. Current visibility is recalculated from position and obstacle line of sight; unseen enemies are hidden by presentation, not destroyed or removed from AI. Atmospheric fog is an unrelated rendering effect. The previously approved [visibility design](../FOG_OF_WAR_DESIGN.md) remains future scope.
+
+## 09D.4 implementation extension — not yet installed in PostgreSQL
+
+The [09D.4.1 integrity continuation](MILESTONE_09D_4_1_INTEGRITY_HARDENING_AND_ACCEPTANCE_PREPARATION_REPORT.md) strengthens the same six-table artifact without installing it. UUID generation identity, matching claimed-drop/instance hashes, inverse claim ownership, both revision directions, socket ownership/lifecycle and published-policy run provenance are now enforced at the database boundary with deferred checks where needed. Canonical full policy/item validation remains in C#. A future legacy-adoption origin/schema is assessed there but is not implemented or migrated.
+
+Existing `owned_items` remains the sole item identity/ownership/quantity authority, and `character_equipment` remains the sole equipped-slot authority. Existing character XP and catalog successor mappings are reused. Existing rows are neither randomized nor rewritten.
+
+| New table | Responsibility and relational integrity |
+| --- | --- |
+| `advanced_gameplay_policies` | Versioned immutable published policy; canonical SHA-256; bounded typed schema-1 snapshot. Includes reward, generation, rarity, item progression, enchantment and socket policies |
+| `advanced_item_instances` | Optional extension of an existing owned item. Composite owner FK; immutable generated snapshot/hash, mutable XP/name/revision; no separately mutable item level |
+| `advanced_item_sockets` | Host/index primary key, globally unique gem ID, composite owner FKs to instance rows. Socketed gems remain owned but unavailable for equip/ordinary inventory use |
+| `advanced_encounter_runs` | Character-owned durable run, pinned policy FK/hash, current/archive flag, registered spawns and explicit defeat/no-drop/drop outcomes. At most one current run per character |
+| `advanced_ground_drops` | Run/owner FK, unique run/spawn and generated identity. Immutable generation/position/provenance; only claimed flag advances |
+| `advanced_operation_receipts` | Character/operation primary key, canonical request hash and original typed acknowledgement. No token, client-supplied reward amount or mutable RNG seed |
+
+This changes the original JSONB tradeoff: typed bounded JSONB is used for immutable composite generation/policy/outcome records, **not an arbitrary modifier property bag**. Ownership, slots, unique identities, lifecycle and query keys remain relational. Schema versions, required fields, duplicate/unknown-field rejection, supported-stat validation, canonical hashing, domain validation and SQL guards define the boundary. An instance includes its own schema version. SQL does not independently implement the entire numerical domain; all normal mutation paths run the shared rules first.
+
+Generated rarity IDs are `normal`, `magic`, `extraordinary`, `legendary`; historical `common`, `uncommon`, `rare`, `epic`, `legendary` definitions retain their meaning. Generated equipment and gems are independent quantity-one instances and cannot be stack-merged. There is **no new global inventory capacity**. Network/journal/record size bounds are operational limits, not admission/discard rules; larger inventories will eventually require pagination.
+
+The immutable generated item pins original stat values, initial/max level, equip requirement, curve/per-level modifiers, enchantments, socket count and supported weapon timing. XP derives the current level from the initial threshold offset. Effective values reuse existing `CharacterRules`/`GameSession` calculation; no repeated compounding. Generation provenance survives historical definition mapping. Legacy equipment continues to resolve its accepted catalog modifiers.
+
+See the linked design for ER and lifecycle diagrams, locking, death-observed equipment eligibility, safe position fallback, training isolation, rollback limitations and future live acceptance gates. Persistent exploration, HP/location save, NPCs and quests remain outside this extension.
