@@ -1,0 +1,36 @@
+[gd_scene load_steps=6 format=3]
+[sub_resource type="StandardMaterial3D" id="steel"]
+albedo_color = Color(0.67, 0.73, 0.77, 1)
+metallic = 0.5
+[sub_resource type="StandardMaterial3D" id="wood"]
+albedo_color = Color(0.29, 0.20, 0.12, 1)
+[sub_resource type="CylinderMesh" id="rim"]
+top_radius = 0.27
+bottom_radius = 0.27
+height = 0.06
+radial_segments = 8
+[sub_resource type="CylinderMesh" id="face"]
+top_radius = 0.23
+bottom_radius = 0.23
+height = 0.068
+radial_segments = 8
+[sub_resource type="SphereMesh" id="boss"]
+radius = 0.08
+height = 0.16
+[node name="WardenShield" type="Node3D"]
+position = Vector3(0, 0.05, -0.04)
+[node name="Rim" type="MeshInstance3D" parent="."]
+rotation = Vector3(1.570796, 0, 0)
+scale = Vector3(1, 1, 1.25)
+mesh = SubResource("rim")
+material_override = SubResource("steel")
+[node name="Face" type="MeshInstance3D" parent="."]
+rotation = Vector3(1.570796, 0, 0)
+scale = Vector3(1, 1, 1.25)
+mesh = SubResource("face")
+material_override = SubResource("wood")
+[node name="Boss" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, -0.07)
+scale = Vector3(1, 1, 0.5)
+mesh = SubResource("boss")
+material_override = SubResource("steel")

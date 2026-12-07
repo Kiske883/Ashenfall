@@ -1,5 +1,45 @@
 # Catalog balance CLI — isolated development administration
 
+## 09D.3C.3A preparation boundary — 2026-11-29
+
+V3 management is implemented and synthetically tested. **No database command is authorized by C.3A.** Only `help` and `show-plan` are database-free. Historical wording below about commands being safe to run does not override the current phase boundary. Migration and rollback-only testing require C.3B approval; persistent publication requires separate C.3C approval.
+
+See the [C.3A report](MILESTONE_09D_3C_3A_BALANCE_CLI_PREPARATION_REPORT.md), [C.3B runbook](MILESTONE_09D_3C_3B_EXECUTION_RUNBOOK.md) and [C.3C runbook](MILESTONE_09D_3C_3C_PUBLICATION_RUNBOOK.md). Do not execute those runbooks during preparation.
+
+### V3 workflow (future authorized database access only)
+
+```powershell
+Invoke-AshenfallBalance status
+Invoke-AshenfallBalance parameters --category weapon
+Invoke-AshenfallBalance parameters --category rules
+Invoke-AshenfallBalance prepare-requirements
+Invoke-AshenfallBalance prepare-v3 --version reviewed-initial-v3 --spec $privateSpec --character $verifiedCharacterId --out $newPrivatePlan
+Invoke-AshenfallBalance show-plan --plan $newPrivatePlan # Offline; no validation of current DB state.
+Invoke-AshenfallBalance validate --plan $newPrivatePlan
+# Only after separate approval of this exact candidate/hash:
+Invoke-AshenfallBalance apply --plan $newPrivatePlan --apply
+```
+
+`prepare-v3` reads a verified source but creates only a local plan, not database rows. Its finite structural specification contains `SourceReleaseId`, `SourceHash`, `MitigationK`, complete `WeaponTimings` entries (`ItemDefinitionId`, `Timing.CycleMs`, `Timing.ImpactMs`) and `Modifiers` entries (`Action`, `ItemDefinitionId`, `StatCode`, `ModifierKind`, `Amount`). Add requires an absent row; remove requires the exact existing amount. No upsert, arbitrary SQL, item creation, name-based remapping or historical edit exists. All identifiers must come from actual source inspection. Future ordinary numerical balancing uses `plan --set`, without repeating structural preparation.
+
+New numerical keys include `weapon/<code>/cycle_ms`, `weapon/<code>/impact_ms`, derived read-only `weapon/<code>/recovery_ms`, and `rules/mitigation_k`. Weapon damage/shield armor retain `modifier/<code>/<stat>/<kind>/amount`. Examples:
+
+```powershell
+# FUTURE DATABASE READ / LOCAL PLAN CREATION, not execution authorization:
+Invoke-AshenfallBalance plan --version reviewed-sword-timing --set weapon/guardian_sword/cycle_ms=1450 --out $newTimingPlan
+Invoke-AshenfallBalance plan --version reviewed-k --set rules/mitigation_k=120 --out $newKPlan
+Invoke-AshenfallBalance inspect --character $verifiedCharacterId
+Invoke-AshenfallBalance diff --from $verifiedSourceRelease --to $verifiedOtherRelease
+```
+
+Discovery labels gameplay-supported, compatibility/reference, unsupported and derived values. Missing rows appear in `prepare-requirements`, not as invented editable values. `attack_speed` is explicitly unsupported/read-only; it is not weapon timing. Integrity/ruleset identifiers cannot be edited numerically. Timing is integer milliseconds: cycle170..17000, impact94..9400, recovery76..7600; the complete result must be valid. K is1..1000000 with four fractional places maximum. Critical values are percentage points, not fractions. Derived projections show effective damage/armor and theoretical unmitigated DPS, not measured encounter DPS.
+
+V3 plans use schema2 and retain source/active format/hash, fixed target V3/ruleset2, explicit structure, configuration signature, predicted hash, validation/mapping evidence and optional Snapshot3/owned-equipment projections. Numerical and structural differences identify additions/removals/modifications. K/timing-only changes are not no-ops. Equivalent decimal scales normalize in configuration signatures. V2 plans remain schema1 and cannot authorize V3 activation; old supported JSON remains readable/materializable without new optional fields. Unknown/tampered/stale plans fail, not upgrade silently.
+
+`restore-plan --from <V3>` creates a new V3 release. Restoring V2 values into V3 additionally requires `--spec <explicit-compatible-transformation>`; without timing/K it rejects. Historical V1 core catalogs support inspection/history, not fabricated combat conversion. Never reactivate retired content or equate numerical restoration with binary/schema rollback.
+
+`acceptance-evidence --backup <private-custom-dump> --spec <private-spec> --out <new-private-json>` is an explicit **database-read** command for the future runbook. It verifies the pinned target and custom-archive header, captures one read-only transaction, hashes private rows without emitting them, and records archive/spec digests plus catalog/player fingerprints outside the repository. Independently verify archive readability with `pg_restore --list`; a header/digest is not a restore rehearsal. No backup, migration, publication or credential loading is performed by this command.
+
 **Closure, 2026-11-26: 09C.4 manually accepted.** The owner completed discovery,
 planning, publication, independent PostgreSQL/authenticated HTTP/Godot checks,
 forward restoration and final verification. The active release is now

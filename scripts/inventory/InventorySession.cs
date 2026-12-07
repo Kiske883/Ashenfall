@@ -15,6 +15,60 @@ public sealed class InventorySession(PersistedCharacterClient client,Uri endpoin
     GameSession? _game;
     EquipmentSynchronization? _sync;
     public event Action? LocalChanged;
+    int _advancedBusy;
+    public bool AdvancedBusy=>Volatile.Read(ref _advancedBusy)!=0;
+    public AdvancedReadModel? AdvancedState {get;private set;}
+    public AdvancedOutcome? LastAdvancedOutcome {get;private set;}
+    public Guid? AdvancedRejectedOperation {get;private set;}
+    bool _advancedMessage;
+    public async Task<bool> ReadAdvancedAsync(CancellationToken ct=default)
+    {
+        try {AdvancedState=await client.LoadAdvancedAsync(endpoint,token,character,ct);return true;}
+        catch(InvalidOperationException e){Status=e.Message;return false;}
+    }
+    public async Task<bool> AdvancedAsync(AdvancedJournal journal,AdvancedCommand command,bool training,CancellationToken ct=default)
+    {
+        if(Game is null || Interlocked.CompareExchange(ref _advancedBusy,1,0)!=0)return false;
+        _advancedMessage=true;
+        try {
+            var pending=journal.Load();
+            if(pending is not null && pending.OperationId!=command.OperationId){Status="A previous change is awaiting confirmation. Choose Retry save before another change.";return false;}
+            AdvancedRejectedOperation=null;
+            if(training && command.Kind is "begin" or "advance" or "defeat" or "pickup"){Status="Training cannot issue rewards.";return false;}
+            if(pending is null)journal.Save(command);
+            // The gear worker must finish before an external revision is banked; later gestures remain local.
+            if(Synchronization is {} sync){await sync.RequestSync(ct:ct);if(!sync.Bankable){Status="Equipment is still saving. Your change is kept; reconnect and choose Retry save.";return false;}}
+            Status="Saving change...";
+            for(int attempt=0;attempt<2;attempt++) {
+                try {
+                    LastAdvancedOutcome=await client.SendAdvancedAsync(endpoint,token,character,command,ct);AdvancedRejectedOperation=null;
+                    var next=await client.LoadAdvancedAsync(endpoint,token,character,ct);Game.AcceptExternal(next.Bootstrap);AdvancedState=next;
+                    Volatile.Write(ref _sync,new EquipmentSynchronization(Game,(r,c)=>client.SetEquipmentAsync(endpoint,token,character,r,c)));
+                    journal.Acknowledge(command.OperationId);LocalChanged?.Invoke();Status="Change saved.";return true;
+                }catch(AdvancedTransportException e)when(e.Definitive&&e.Code=="revision_conflict"&&attempt==0){
+                    var next=await client.LoadAdvancedAsync(endpoint,token,character,ct);Game.AcceptExternal(next.Bootstrap);AdvancedState=next;
+                    command=command with{OperationId=Guid.NewGuid(),ExpectedRevision=next.Bootstrap.Character.Revision};journal.Save(command);
+                }
+            }
+            return false;
+        }catch(AdvancedTransportException e){
+            if(e.Definitive&&e.Code!="operation_payload_conflict"){
+                // The server explicitly rejected this exact command. First reconcile authoritative state;
+                // only then remove the rejected journal. Unknown outcomes always retain the original ID/payload.
+                AdvancedReadModel next;
+                try{next=await client.LoadAdvancedAsync(endpoint,token,character,ct);Game.AcceptExternal(next.Bootstrap);}
+                catch(InvalidOperationException){Status="The change was rejected, but your pack could not be refreshed. Reconnect and choose Retry save; the original request is kept.";return false;}
+                AdvancedState=next;
+                Volatile.Write(ref _sync,new EquipmentSynchronization(Game,(r,c)=>client.SetEquipmentAsync(endpoint,token,character,r,c)));
+                journal.Acknowledge(command.OperationId);AdvancedRejectedOperation=null;
+                Status=e.Code switch{"incompatible_or_occupied_socket"=>"That socket is occupied or the gem does not fit. Your pack is up to date; choose an empty compatible socket.","invalid_socket"=>"Choose an available socket on generated equipment.","item_revision_conflict" or "revision_conflict"=>"Your equipment changed while saving. Your pack is up to date; choose the action again.",_=>"That change could not be applied. Your pack is up to date; check the selected item and try again."};LocalChanged?.Invoke();return false;
+            }
+            AdvancedRejectedOperation=null;Status="Save could not be confirmed. Your original change is safely kept. Reconnect and choose Retry save.";return false;
+        }
+        catch(Exception e)when(e is InvalidOperationException or System.IO.IOException){Status="The save could not be confirmed. Your change is kept; reconnect and choose Retry save.";return false;}
+        finally{Interlocked.Exchange(ref _advancedBusy,0);}
+    }
+
     public EquipmentSynchronization? Synchronization=>Volatile.Read(ref _sync);
     InventoryView? _legacyConfirmed;
     public GameSession? Game=>Volatile.Read(ref _game);
@@ -24,7 +78,7 @@ public sealed class InventorySession(PersistedCharacterClient client,Uri endpoin
     public bool IsStale { get; private set; }
     public bool MutationsAllowed { get; set; }
     string _status="Open your pack to see your belongings.";
-    public string Status { get=>Busy || IsStale?_status+(Synchronization is { } sync?" | "+sync.Diagnostic:""):Synchronization?.Diagnostic??_status; private set=>_status=value; }
+    public string Status { get=>Game is null?_status:AdvancedBusy || _advancedMessage?_status:Busy || IsStale?_status:Synchronization is {Bankable:false}?"Equipment is waiting to save. Choose Retry save when connected.":"Equipment saved."; private set=>_status=value; }
     async Task Fetch(CancellationToken ct,long? afterMutation=null)
     {
         if(useBootstrap)
@@ -67,6 +121,7 @@ public sealed class InventorySession(PersistedCharacterClient client,Uri endpoin
     }
     public async Task<bool> RefreshAsync(CancellationToken ct=default)
     {
+        if(AdvancedBusy)return false;
         if(Synchronization is { CanReinitialize:false }) { _status="Resolve pending changes before refresh.";return false; }
         if(Interlocked.CompareExchange(ref _operation,1,0)!=0) return false;
         Status="Loading your belongings…";
@@ -89,6 +144,7 @@ public sealed class InventorySession(PersistedCharacterClient client,Uri endpoin
     public async Task<bool> ChangeAsync(Guid owned,string? target,CancellationToken ct=default)
     {
         if(Game is { } local) {
+            _advancedMessage=false;
             if(!CanEquip(owned,target)) return false;
             local.ApplyLocal(new(owned,target));LocalChanged?.Invoke();return true;
         }
@@ -108,8 +164,8 @@ public sealed class InventorySession(PersistedCharacterClient client,Uri endpoin
         catch(InvalidOperationException e) { IsStale=true;Status=e.Message;return false; }
         finally { Interlocked.Exchange(ref _operation,0); }
     }
-    public Task SynchronizeAsync(bool retry=false,CancellationToken ct=default)=>Synchronization?.RequestSync(retry,ct)??Task.CompletedTask;
-    public void Advance(TimeSpan elapsed)=>Synchronization?.Advance(elapsed);
+    public Task SynchronizeAsync(bool retry=false,CancellationToken ct=default)=>AdvancedBusy?Task.CompletedTask:Synchronization?.RequestSync(retry,ct)??Task.CompletedTask;
+    public void Advance(TimeSpan elapsed){if(!AdvancedBusy)Synchronization?.Advance(elapsed);}
     public Task<bool> ShutdownAsync(TimeSpan budget)=>Synchronization?.ShutdownAsync(budget)??Task.FromResult(true);
     public async Task<bool> DiscardRejectedAndReconcileAsync(CancellationToken ct=default)
     {

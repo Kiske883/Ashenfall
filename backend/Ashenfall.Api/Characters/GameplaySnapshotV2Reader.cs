@@ -10,6 +10,7 @@ public sealed class GameplaySnapshotV2Reader(CharacterDbContext db)
         await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead,ct);
         await db.Database.ExecuteSqlRawAsync("SET TRANSACTION READ ONLY",ct);
         var view=await ActiveCatalogReader.LoadAsync(db,ct);
+        if(view.IsV3) ActiveCatalogReader.RequireManifestCapability(view.HashFormat,1);
         if(!view.IsV2) { await tx.CommitAsync(ct);return(false,null); }
         var account=await db.Accounts.AsNoTracking().SingleOrDefaultAsync(x=>x.IdentityProvider==provider && x.ProviderSubject==subject,ct);
         if(account is null) { await tx.CommitAsync(ct);return(true,null); }

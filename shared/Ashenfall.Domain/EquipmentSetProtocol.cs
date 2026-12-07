@@ -12,7 +12,7 @@ public static class EquipmentSetProtocol
 {
     public static void Validate(EquipmentSetRequest r)
     {
-        if(r.ContractVersion!=1 || r.RulesetVersion!=GameSession.RulesetVersion || r.OperationId==Guid.Empty ||
+        if(!((r.ContractVersion==1 && r.RulesetVersion==1) || (r.ContractVersion==2 && r.RulesetVersion==2)) || r.OperationId==Guid.Empty ||
             r.ExpectedRevision<=0 || r.CatalogReleaseId==Guid.Empty || r.CatalogHash is not { Length:64 } ||
             !r.CatalogHash.All(c=>c is >= 'a' and <= 'f' or >= '0' and <= '9') || r.Equipment is null || r.Equipment.Count>7 ||
             r.Equipment.Any(x=>x is null || x.OwnedItemId==Guid.Empty || !GameSession.Slots.Contains(x.Slot)) ||
@@ -23,14 +23,14 @@ public static class EquipmentSetProtocol
     {
         Validate(r);
         // Fixed grammar: slot codes contain no separators, GUIDs and decimal integers have one representation.
-        var canonical=FormattableString.Invariant($"equipment-set:1\n{r.RulesetVersion}\n{r.OperationId:D}\n{r.ExpectedRevision}\n{r.CatalogReleaseId:D}\n{r.CatalogHash}\n")+
+        var canonical=FormattableString.Invariant($"equipment-set:{r.ContractVersion}\n{r.RulesetVersion}\n{r.OperationId:D}\n{r.ExpectedRevision}\n{r.CatalogReleaseId:D}\n{r.CatalogHash}\n")+
             string.Join("\n",r.Equipment.OrderBy(x=>x.Slot,StringComparer.Ordinal).Select(x=>$"{x.Slot}:{x.OwnedItemId:D}"));
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical))).ToLowerInvariant();
     }
     public static void ValidateOutcome(EquipmentSetRequest r,EquipmentSetOutcome o,Guid character)
     {
         Validate(r);
-        if(o is null || o.ContractVersion!=1 || o.CharacterId!=character || o.OperationId!=r.OperationId ||
+        if(o is null || o.ContractVersion!=r.ContractVersion || o.CharacterId!=character || o.OperationId!=r.OperationId ||
             o.RequestHash!=Fingerprint(r) || o.CatalogReleaseId!=r.CatalogReleaseId || o.CatalogHash!=r.CatalogHash ||
             o.Revision!=checked(r.ExpectedRevision+(o.Changed?1:0)) || o.Equipment is null ||
             !o.Equipment.OrderBy(x=>x.Slot,StringComparer.Ordinal).SequenceEqual(r.Equipment.OrderBy(x=>x.Slot,StringComparer.Ordinal)))

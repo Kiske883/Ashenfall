@@ -126,6 +126,8 @@ public sealed class CharacterEndpointSecurityTests
     [InlineData(true,"inventory-view")]
     [InlineData(false,"session-bootstrap")]
     [InlineData(true,"session-bootstrap")]
+    [InlineData(false,"gameplay-snapshot-v3")]
+    [InlineData(true,"gameplay-snapshot-v3")]
     public async Task InventoryViewRetainsAuthenticationAndDevelopmentGate(bool development,string route)
     {
         using var factory=new GatedFactory(development);using var client=factory.CreateClient();
@@ -167,7 +169,7 @@ public sealed class CharacterEndpointSecurityTests
         };
         using var factory=new GatedFactory(failure:failure);
         using var client=factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect=false });
-        foreach(var route in new[]{"stats","inventory-view","session-bootstrap"})
+        foreach(var route in new[]{"stats","inventory-view","session-bootstrap","gameplay-snapshot-v3"})
         {
             Assert.Equal(HttpStatusCode.Unauthorized,(await client.GetAsync("/api/v1/dev/character/"+route)).StatusCode);
             using var request=new HttpRequestMessage(HttpMethod.Get,"/api/v1/dev/character/"+route);

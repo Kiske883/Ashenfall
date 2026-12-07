@@ -131,6 +131,8 @@ public partial class AdventureCombatFeedback : Node3D
         FlashActor(target, playerWasHit);
         SpawnSparks(target, playerWasHit);
         SpawnNumber(target, amount, playerWasHit, critical);
+        if (!playerWasHit && sourceId == _playerDamage.GetInstanceId())
+            _playerDamage.RecordFloatingValue(sequence, amount);
         Cue(playerWasHit ? "PlayerImpact" : "GuardianImpact", target.GlobalPosition);
     }
 

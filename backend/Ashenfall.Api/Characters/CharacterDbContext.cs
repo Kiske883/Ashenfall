@@ -60,8 +60,9 @@ public sealed class ItemModifierRow
     public decimal Amount { get; set; }
 }
 
-public sealed class CharacterDbContext(DbContextOptions<CharacterDbContext> options) : DbContext(options)
+public sealed class CharacterDbContext(DbContextOptions<CharacterDbContext> options, IConfiguration? configuration=null) : DbContext(options)
 {
+    public bool AdvancedEnabled=>configuration?["ASHENFALL_ADVANCED_ITEMS_ENABLED"]=="1";
     public DbSet<AccountRow> Accounts => Set<AccountRow>();
     public DbSet<EquipmentReceiptRow> EquipmentReceipts => Set<EquipmentReceiptRow>();
     public DbSet<CharacterRow> Characters => Set<CharacterRow>();
@@ -76,6 +77,7 @@ public sealed class CharacterDbContext(DbContextOptions<CharacterDbContext> opti
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        Ashenfall.Api.Advanced.AdvancedMappings.Configure(model);
         model.Entity<EquipmentReceiptRow>(e=> {
             e.ToTable("equipment_operation_receipts");e.HasKey(x=>new { x.CharacterId,x.OperationId });
             e.Property(x=>x.CharacterId).HasColumnName("character_id");e.Property(x=>x.OperationId).HasColumnName("operation_id");

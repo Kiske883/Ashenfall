@@ -19,7 +19,7 @@ public sealed record SessionBootstrap(int ContractVersion,int RulesetVersion,Ses
     IReadOnlyList<SessionDefinition> Definitions,IReadOnlyList<ItemModifier> Modifiers,
     IReadOnlyList<DefinitionMapping> ClassMappings,IReadOnlyList<DefinitionMapping> ItemMappings,
     IReadOnlyList<SessionItem> Items,IReadOnlyList<SessionEquipment> Equipment,
-    EffectiveCharacterStats EffectiveStats,EffectiveCombatStats Combat);
+    EffectiveCharacterStats EffectiveStats,EffectiveCombatStats Combat,SessionPhysicalConfiguration? Physical=null,AdvancedEquipmentState? Advanced=null);
 public sealed record EquipmentIntent(Guid OwnedItemId,string? Slot);
 
 public sealed class SessionCatalogChangedException() : InvalidOperationException("Catalog inputs changed. Reinitialize at an explicit safe encounter checkpoint.");
@@ -31,7 +31,9 @@ public sealed class GameSession
     public const string HashFormat="ASHENFALL-CATALOG-CONTENT-V2";
     public static IReadOnlyList<string> Slots { get; }=Array.AsReadOnly(new[]{"head","chest","hands","legs","feet","main_hand","off_hand"});
     public static IReadOnlyList<string> SupportedStats { get; }=Array.AsReadOnly(new[]{"max_health","fixed_damage","strength","dexterity","vitality","armor","min_damage","max_damage","critical_chance","critical_multiplier"});
-    private sealed record Publication(SessionBootstrap State,long Version);
+    private sealed record Publication(SessionBootstrap State,long Version)
+    { public SessionCombatView CombatView { get; }=SessionPhysicalCombat.Create(State); }
+    public SessionCombatView CombatView=>Volatile.Read(ref _current).CombatView;
     private Publication _current;
     private readonly object _mutationGate=new();
     public SessionBootstrap State=>Volatile.Read(ref _current).State;
@@ -47,6 +49,8 @@ public sealed class GameSession
     }
     private static IReadOnlyList<T> Copy<T>(IEnumerable<T> values)=>Array.AsReadOnly(values.ToArray());
     private static SessionBootstrap Freeze(SessionBootstrap b)=>b with {
+        Advanced=b.Advanced is null?null:AdvancedCodec.Copy(b.Advanced),
+        Physical=b.Physical is {} p?p with { Weapons=Copy(p.Weapons.OrderBy(x=>x.ItemDefinitionId)),Enemies=Copy(p.Enemies.OrderBy(x=>x.DefinitionId)) }:null,
         Progression=Copy(b.Progression),Definitions=Copy(b.Definitions.OrderBy(x=>x.Id)),
         Modifiers=Copy(b.Modifiers.OrderBy(x=>x.ItemDefinitionId).ThenBy(x=>x.StatCode).ThenBy(x=>x.ModifierKind)),
         ClassMappings=Copy(b.ClassMappings.OrderBy(x=>x.HistoricalId)),ItemMappings=Copy(b.ItemMappings.OrderBy(x=>x.HistoricalId)),
@@ -61,11 +65,13 @@ public sealed class GameSession
     }
     public static void Validate(SessionBootstrap b,Guid expectedCharacter)
     {
-        Require(b.ContractVersion==ContractVersion && b.RulesetVersion==RulesetVersion);
+        Require((b.ContractVersion==1 && b.RulesetVersion==1 && b.Physical is null) ||
+            (b.ContractVersion==2 && b.RulesetVersion==2 && b.Physical is not null));
+        if(b.ContractVersion==2) SessionPhysicalCombat.Validate(b);
         var c=b.Character;var cls=b.Class;var catalog=b.Catalog;
         Require(expectedCharacter!=Guid.Empty && c.Id==expectedCharacter && c.Revision>0 && Text(c.Name,32) && c.Name.Length>=3 &&
             c.HistoricalClassId!=Guid.Empty && c.EffectiveClassId!=Guid.Empty && cls.Id==c.EffectiveClassId &&
-            catalog.ReleaseId!=Guid.Empty && Text(catalog.Version,64) && catalog.HashFormat==HashFormat && catalog.Hash is { Length:64 } &&
+            catalog.ReleaseId!=Guid.Empty && Text(catalog.Version,64) && catalog.HashFormat==(b.ContractVersion==2?SessionPhysicalCombat.HashFormat:HashFormat) && catalog.Hash is { Length:64 } &&
             catalog.Hash.All(x=>x is >= '0' and <= '9' or >= 'a' and <= 'f'));
         Require(Text(cls.Code,64) && Text(cls.VisualKey,100) && cls.BaseHealth>0 && cls.FixedDamage>=0 &&
             cls.Strength>=0 && cls.Dexterity>=0 && cls.Vitality>=0 && cls.Armor>=0);
@@ -93,6 +99,7 @@ public sealed class GameSession
         Require(b.Modifiers.All(x=>b.Definitions.Any(d=>d.Id==x.ItemDefinitionId) && SupportedStats.Contains(x.StatCode) &&
             x.ModifierKind is "flat" or "percent" && x.Amount is >= -100000 and <= 100000 &&
             (x.StatCode is not ("critical_chance" or "critical_multiplier") || x.ModifierKind=="flat")));
+        EquipmentGeneration.ValidateState(b);
         ValidateEquipment(b,b.Equipment);
         var (stats,fight)=Calculate(b,b.Equipment);
         Require(stats==b.EffectiveStats && fight==b.Combat && stats.MaxHealth is >=1 and <=10000 && stats.Damage is >=0 and <=1000 &&
@@ -104,7 +111,7 @@ public sealed class GameSession
         bool two=assignment.Any(e=>e.Slot=="main_hand" && b.Definitions.Single(d=>d.Id==b.Items.Single(i=>i.OwnedItemId==e.OwnedItemId).EffectiveDefinitionId).HandRequirement==2);
         foreach(var e in assignment)
         {
-            Require(Slots.Contains(e.Slot));var item=b.Items.Single(x=>x.OwnedItemId==e.OwnedItemId);var d=b.Definitions.Single(x=>x.Id==item.EffectiveDefinitionId);
+            Require(Slots.Contains(e.Slot));EquipmentGeneration.ValidateEquip(b,e.OwnedItemId);var item=b.Items.Single(x=>x.OwnedItemId==e.OwnedItemId);var d=b.Definitions.Single(x=>x.Id==item.EffectiveDefinitionId);
             CharacterRules.ValidateEquipment(e.Slot,d.Category,d.EquipSlot,d.HandRequirement,d.Stackable,item.Quantity,two,assignment.Any(x=>x.Slot=="off_hand"));
         }
     }
@@ -112,7 +119,7 @@ public sealed class GameSession
     {
         var c=b.Class;var values=b.Character.Values;
         var rules=b.Progression.Select(x=>new ProgressionRule(c.Id,x.Level,x.RequiredTotalXp,x.HealthBonus,x.DamageBonus,x.AttributePoints)).ToArray();
-        var mods=assignment.SelectMany(e=>b.Modifiers.Where(m=>m.ItemDefinitionId==b.Items.Single(i=>i.OwnedItemId==e.OwnedItemId).EffectiveDefinitionId)).ToArray();
+        var mods=assignment.SelectMany(e=>EquipmentGeneration.Modifiers(b,e.OwnedItemId)).ToArray();
         var stats=CharacterRules.CalculateStats(c.BaseHealth,c.FixedDamage,c.Strength,c.Dexterity,c.Vitality,c.Armor,values,rules,mods,rejectOutOfRange:true);
         var level=b.Progression.Single(x=>x.Level==stats.Level);
         var fight=CharacterRules.CalculateCombatStats(checked(c.MinDamage+level.MinDamageBonus),checked(c.MaxDamage+level.MaxDamageBonus),
@@ -165,25 +172,59 @@ public sealed class GameSession
         Volatile.Write(ref _current,new(local.State with { Character=local.State.Character with { Revision=outcome.Revision } },checked(local.Version+1)));
         }
     }
+    /// <summary>Adopt a banked external transaction and preserve equipment gestures made while it was in flight.</summary>
+    public void AcceptExternal(SessionBootstrap next)
+    {
+        lock(_mutationGate){
+            var desired=State.Equipment.ToArray();var baseline=Confirmed;
+            // Validate external baseline using the existing immutable catalog/identity checks on a clean publication.
+            var clean=Initialize(baseline,baseline.Character.Id);clean.AcceptConfirmed(next);
+            var updated=clean.State;ValidateEquipment(updated,desired);var effective=Calculate(updated,desired);
+            var local=Freeze(updated with{Equipment=desired,EffectiveStats=effective.Stats,Combat=effective.Combat});Validate(local,local.Character.Id);
+            Volatile.Write(ref _confirmed,clean.State);Volatile.Write(ref _current,new(local,checked(StateVersion+1)));
+        }
+    }
+    private static bool SamePhysical(SessionPhysicalConfiguration? a,SessionPhysicalConfiguration? b)=>
+        a is null?b is null:b is not null && a.Rules==b.Rules && a.UnarmedTiming==b.UnarmedTiming && a.Weapons.SequenceEqual(b.Weapons) && a.Enemies.SequenceEqual(b.Enemies);
     public void AcceptConfirmed(SessionBootstrap bootstrap)
     {
         lock(_mutationGate) {
         if(Dirty) throw new InvalidOperationException("Resolve pending equipment before refreshing the session.");
         var next=Freeze(bootstrap);var previous=Volatile.Read(ref _current);var old=previous.State;
         Validate(next,old.Character.Id);
-        if(next.Catalog!=old.Catalog || next.Class!=old.Class || !next.Progression.SequenceEqual(old.Progression) ||
-            !next.Definitions.SequenceEqual(old.Definitions) || !next.Modifiers.SequenceEqual(old.Modifiers) ||
-            !next.ClassMappings.SequenceEqual(old.ClassMappings) || !next.ItemMappings.SequenceEqual(old.ItemMappings)) throw new SessionCatalogChangedException();
+        bool advanced=next.Advanced is not null && old.Advanced is not null;
+        bool definitionsSame=advanced
+            ?next.Definitions.Where(d=>old.Definitions.Any(o=>o.Id==d.Id)).SequenceEqual(old.Definitions.Where(d=>next.Definitions.Any(n=>n.Id==d.Id)))
+            :next.Definitions.SequenceEqual(old.Definitions);
+        bool modsSame=advanced
+            ?next.Modifiers.Where(m=>old.Definitions.Any(d=>d.Id==m.ItemDefinitionId)).SequenceEqual(old.Modifiers.Where(m=>next.Definitions.Any(d=>d.Id==m.ItemDefinitionId)))
+            :next.Modifiers.SequenceEqual(old.Modifiers);
+        bool physicalSame=SamePhysical(next.Physical,old.Physical);
+        if(advanced && next.Physical is {} np && old.Physical is {} op)
+            physicalSame=np.Rules==op.Rules && np.UnarmedTiming==op.UnarmedTiming && np.Enemies.SequenceEqual(op.Enemies) &&
+                np.Weapons.Where(w=>op.Weapons.Any(o=>o.ItemDefinitionId==w.ItemDefinitionId)).SequenceEqual(op.Weapons.Where(w=>np.Weapons.Any(n=>n.ItemDefinitionId==w.ItemDefinitionId)));
+        if(next.ContractVersion!=old.ContractVersion || next.RulesetVersion!=old.RulesetVersion ||
+            !physicalSame || next.Catalog!=old.Catalog || next.Class!=old.Class || !next.Progression.SequenceEqual(old.Progression) ||
+            !definitionsSame || !modsSame || !next.ClassMappings.SequenceEqual(old.ClassMappings) ||
+            (!advanced && !next.ItemMappings.SequenceEqual(old.ItemMappings))) throw new SessionCatalogChangedException();
         Require(next.Character.HistoricalClassId==old.Character.HistoricalClassId && next.Character.Revision>=old.Character.Revision);
         foreach(var item in next.Items)
         {
             var prior=old.Items.SingleOrDefault(x=>x.OwnedItemId==item.OwnedItemId);
-            if(prior is not null) Require(item.HistoricalDefinitionId==prior.HistoricalDefinitionId && item.ItemRevision>=prior.ItemRevision &&
+            if(prior is not null && advanced) {
+                var before=old.Advanced!.Instances.SingleOrDefault(i=>i.OwnedItemId==item.OwnedItemId);
+                var after=next.Advanced!.Instances.SingleOrDefault(i=>i.OwnedItemId==item.OwnedItemId);
+                Require(AdvancedCodec.Hash(before?.Generated)==AdvancedCodec.Hash(after?.Generated));
+                Require((after?.Experience??0)>=(before?.Experience??0));
+                if(item.ItemRevision==prior.ItemRevision) Require(AdvancedCodec.Hash(before)==AdvancedCodec.Hash(after));
+            }
+            if(prior is not null) Require(item.HistoricalDefinitionId==prior.HistoricalDefinitionId && item.EffectiveDefinitionId==prior.EffectiveDefinitionId && item.ItemRevision>=prior.ItemRevision &&
                 (item.Quantity==prior.Quantity || item.ItemRevision>prior.ItemRevision));
         }
         if(next.Character.Revision==old.Character.Revision)
         {
             Require(next.Character==old.Character && next.Items.SequenceEqual(old.Items) && next.Equipment.SequenceEqual(old.Equipment));
+            if(advanced) Require(AdvancedCodec.Hash(next.Advanced)==AdvancedCodec.Hash(old.Advanced));
             return; // A fresh read of unchanged confirmed state is not a new local state version.
         }
         // No async gap: the caller serializes confirmed commands; publish the complete state in one exchange.

@@ -27,6 +27,8 @@ public partial class InventoryUiValidation : Node
     public override void _Ready()
     {
         if(!OS.IsDebugBuild()) { GD.PushError("Inventory validation scene is development-only.");GetTree().Quit(1);return; }
+        foreach(var pair in new[]{("normal","E5E7EB"),("magic","3399FF"),("extraordinary","C05CFF"),("legendary","FFBC38")})
+            if(InventoryItemSlot.Rarity(pair.Item1)!=new Color(pair.Item2))throw new InvalidOperationException("Rarity renderer differs from shared palette.");
         Run();
     }
     public override void _UnhandledInput(InputEvent input) { if(input is InputEventMouseButton m && m.Pressed) worldPresses++; }
@@ -181,7 +183,7 @@ public partial class InventoryUiValidation : Node
             var scroll=(ScrollContainer)window.FindChild("PackScroll",true,false);
             // The dummy display reports a much taller viewport than the actual 1280x800 window.
             // Give the headless fixture a bounded pack viewport so it exercises real scrolling too.
-            if(DisplayServer.GetName()=="headless") { scroll.SizeFlagsVertical=Control.SizeFlags.ShrinkBegin;await Frames(5); }
+            if(DisplayServer.GetName()=="headless") { scroll.CustomMinimumSize=new(0,240);scroll.SizeFlagsVertical=Control.SizeFlags.ShrinkBegin;await Frames(5); }
             Check(scroll.GetVScrollBar().MaxValue>scroll.GetVScrollBar().Page,"Large pack must scroll");scroll.ScrollVertical=(int)scroll.GetVScrollBar().MaxValue;await Frames(5);
             var last=window.FindChildren("*","",true,false).OfType<InventoryItemSlot>().Single(x=>x.TargetSlot is null && x.Item?.OwnedItemId==window.DisplayedProfile!.Items[^1].OwnedItemId);Check(scroll.GetGlobalRect().Intersects(last.GetGlobalRect()),"Last owned item must be reachable by scrolling");await Capture("09D3_OVERFLOW.png");
             // Fresh empty inventory presentation remains covered without mutating the pinned encounter inputs.

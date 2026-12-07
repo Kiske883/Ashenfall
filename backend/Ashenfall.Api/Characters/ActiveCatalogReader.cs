@@ -1,4 +1,5 @@
 using System.Data.Common;
+using Ashenfall.Domain;
 using Ashenfall.Api.Catalog.Domain;
 using Ashenfall.Api.Catalog.Services;
 using Microsoft.EntityFrameworkCore;
@@ -9,10 +10,17 @@ namespace Ashenfall.Api.Characters;
 /// <summary>Loads one effective catalog on the caller's connection and transaction; never starts an independent view.</summary>
 public static class ActiveCatalogReader
 {
-    public static async Task<EffectiveCharacterCatalog> LoadAsync(CharacterDbContext db, CancellationToken ct)
+    public static void RequireManifestCapability(string format,int supportedRuleset)
+    {
+        if(format==CombatCatalogHashV3.Format && supportedRuleset<2) throw new SessionCapabilityException();
+        if(format!=CombatCatalogHashV2.Format && format!=CombatCatalogHashV3.Format) throw new InvalidGameplaySnapshotException();
+    }
+    public static Task<EffectiveCharacterCatalog> LoadAsync(CharacterDbContext db,CancellationToken ct)=>LoadCoreAsync(db,null,ct);
+    public static Task<EffectiveCharacterCatalog> LoadHistoricalAsync(CharacterDbContext db,Guid release,CancellationToken ct)=>LoadCoreAsync(db,release,ct);
+    private static async Task<EffectiveCharacterCatalog> LoadCoreAsync(CharacterDbContext db,Guid? historical,CancellationToken ct)
     {
         var tx = db.Database.CurrentTransaction ?? throw new InvalidOperationException("Active catalog resolution requires an operation transaction.");
-        var release = await db.SnapshotReleases.AsNoTracking().SingleOrDefaultAsync(x => x.Status == CatalogStates.Published, ct)
+        var release = await db.SnapshotReleases.AsNoTracking().SingleOrDefaultAsync(x => historical==null?x.Status==CatalogStates.Published:x.Id==historical&&(x.Status==CatalogStates.Published||x.Status==CatalogStates.Retired), ct)
             ?? throw new InvalidGameplaySnapshotException();
         async Task Read(string sql, Action<DbDataReader> accept)
         {
@@ -29,10 +37,11 @@ public static class ActiveCatalogReader
             schema.CommandText = "SELECT to_regclass('public.catalog_v2_manifest') IS NOT NULL";
             hasV2Table = (bool)(await schema.ExecuteScalarAsync(ct))!;
         }
-        string? hash = null;
+        string? hash = null;string? format=null;
         if (hasV2Table)
             await Read("SELECT hash_format,content_sha256 FROM catalog_v2_manifest WHERE release_id=@r", r => {
-                if(r.GetString(0)!=CombatCatalogHashV2.Format) throw new InvalidGameplaySnapshotException();
+                format=r.GetString(0);
+                RequireManifestCapability(format,2);
                 hash=r.GetString(1);
             });
         if(hash is null)
@@ -75,7 +84,16 @@ public static class ActiveCatalogReader
             modifiers.AddRange((await db.ItemModifiers.AsNoTracking().Where(x => ids.Contains(x.ItemDefinitionId)).ToListAsync(ct))
                 .Select(x => new CatalogModifierV2(x.ItemDefinitionId,x.StatCode,x.ModifierKind,x.Amount)));
         }
-        var view = new EffectiveCharacterCatalog(active,allClasses,allItems,allReleases,combat,levels,modifiers,classLinks,itemLinks,hash);
-        view.Validate(); return view;
+        CatalogPhysicalContent? physical=null;string? v3Hash=null;
+        if(format==CombatCatalogHashV3.Format)
+        {
+            PhysicalRules? rules=null;var timings=new List<WeaponTiming>();
+            await Read("SELECT ruleset_version,mitigation_k FROM catalog_combat_rules WHERE release_id=@r",r=>rules=new(r.GetInt32(0),r.GetDecimal(1)));
+            await Read("SELECT t.item_definition_id,t.attack_cycle_ms,t.impact_ms FROM item_combat_timing t JOIN item_definitions i ON i.id=t.item_definition_id WHERE i.catalog_release_id=@r",r=>timings.Add(new(r.GetGuid(0),new(r.GetInt32(1),r.GetInt32(2)))));
+            physical=new(rules??throw new InvalidGameplaySnapshotException(),timings);
+            v3Hash=hash;hash=CombatCatalogHashV2.Compute(active,combat,levels,modifiers,classLinks,itemLinks);
+        }
+        var view = new EffectiveCharacterCatalog(active,allClasses,allItems,allReleases,combat,levels,modifiers,classLinks,itemLinks,hash,physical,v3Hash);
+        view.Validate(allowHistorical:historical is not null); return view;
     }
 }

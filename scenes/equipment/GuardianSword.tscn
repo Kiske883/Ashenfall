@@ -1,0 +1,41 @@
+[gd_scene load_steps=8 format=3]
+[sub_resource type="StandardMaterial3D" id="steel"]
+albedo_color = Color(0.65, 0.75, 0.81, 1)
+metallic = 0.6
+roughness = 0.4
+[sub_resource type="StandardMaterial3D" id="gold"]
+albedo_color = Color(0.63, 0.44, 0.19, 1)
+[sub_resource type="BoxMesh" id="blade"]
+size = Vector3(0.075, 0.62, 0.025)
+[sub_resource type="PrismMesh" id="tip"]
+size = Vector3(0.075, 0.12, 0.025)
+[sub_resource type="BoxMesh" id="guard"]
+size = Vector3(0.24, 0.045, 0.055)
+[sub_resource type="CylinderMesh" id="handle"]
+top_radius = 0.024
+bottom_radius = 0.024
+height = 0.18
+radial_segments = 8
+[sub_resource type="SphereMesh" id="pommel"]
+radius = 0.04
+height = 0.08
+[node name="GuardianSword" type="Node3D"]
+[node name="Blade" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.41, 0)
+mesh = SubResource("blade")
+material_override = SubResource("steel")
+[node name="Tip" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.78, 0)
+mesh = SubResource("tip")
+material_override = SubResource("steel")
+[node name="Guard" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.10, 0)
+mesh = SubResource("guard")
+material_override = SubResource("gold")
+[node name="Handle" type="MeshInstance3D" parent="."]
+mesh = SubResource("handle")
+material_override = SubResource("gold")
+[node name="Pommel" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.12, 0)
+mesh = SubResource("pommel")
+material_override = SubResource("gold")

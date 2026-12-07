@@ -8,6 +8,7 @@ public partial class HealthComponent : Node
     [Signal] public delegate void HealthChangedEventHandler(int current, int maximum);
     [Signal] public delegate void DiedEventHandler();
 
+    public Ashenfall.Domain.DefensiveProfile PhysicalDefense {get;set;}
     private int _maximum = 100;
     private int _current;
     private bool _initialized;

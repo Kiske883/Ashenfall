@@ -82,6 +82,9 @@ public partial class EnemyController : CharacterBody3D
         Distance(SpawnPosition, GlobalPosition) >= Mathf.Max(Arrival, MaximumDistanceFromSpawn) ||
         Distance(SpawnPosition, PlayerTarget.GlobalPosition) > Mathf.Max(Arrival, MaximumDistanceFromSpawn);
 
+    public Ashenfall.Domain.OffensiveProfile NextOffense {get;set;}
+    public Ashenfall.Domain.OffensiveProfile CommittedOffense {get;private set;}
+
     private void Transition(EnemyState next)
     {
         State = next;
@@ -91,6 +94,7 @@ public partial class EnemyController : CharacterBody3D
         if (next == EnemyState.Idle) _idleTimer = Mathf.Max(0, ReacquisitionDelay);
         if (next == EnemyState.AttackWindup)
         {
+            CommittedOffense=NextOffense;
             _attackTarget = PlayerTarget;
             _attackTimer = Mathf.Max(0.05f, AttackWindupDuration);
             AttackPhaseDuration = _attackTimer;

@@ -35,17 +35,27 @@ public static class CharacterEndpoints
                 return Results.Unauthorized();
             return await next(context);
         });
-        group.MapGet("/", async (CharacterService service, CancellationToken ct) =>
+        Ashenfall.Api.Advanced.AdvancedEndpoints.Map(group,configuration);
+        group.MapGet("/", async (CharacterService service, CancellationToken ct) => await ReadSafe(async () =>
         {
             var account = await service.FindAccountAsync("local_development", subject, ct);
             return account is null ? Results.NotFound() : Results.Ok(await service.GetActiveAsync(account.Id, ct));
-        });
-        group.MapGet("/session-bootstrap", async (CharacterDbContext db,CancellationToken ct) =>
+        }));
+        group.MapGet("/session-bootstrap", async (HttpContext http,CharacterDbContext db,CancellationToken ct) =>
             await ReadSafe(async () =>
             {
                 var bootstrap=await new CharacterSessionBootstrapReader(db).ReadAsync("local_development",subject,ct);
+                if(bootstrap?.ContractVersion==2 && http.Request.Query["contractVersion"]!="2")
+                    return Results.Problem(statusCode:409,title:"Session contract 2 required.");
                 return bootstrap is null?Results.NotFound():Results.Ok(bootstrap);
             }));
+        group.MapGet("/gameplay-snapshot-v3", async (CharacterDbContext db,CancellationToken ct)=>await ReadSafe(async ()=>
+        {
+            var b=await new CharacterSessionBootstrapReader(db).ReadAsync("local_development",subject,ct);
+            if(b is null) return Results.NotFound();
+            if(b.ContractVersion!=2) return Results.Problem(statusCode:409,title:"Catalog V3 required.");
+            return Results.Ok(Ashenfall.Domain.PhysicalGameplaySnapshot.FromSession(b));
+        }));
         group.MapPut("/equipment-set", async (Ashenfall.Domain.EquipmentSetRequest request,CharacterDbContext db,CancellationToken ct)=>
         {
             try { return Results.Ok(await new EquipmentSetService(db).ApplyAsync("local_development",subject,request,ct)); }
@@ -69,6 +79,7 @@ public static class CharacterEndpoints
                 var snapshot = await new CharacterGameplaySnapshotReader(db).ReadAsync("local_development", subject, ct);
                 return snapshot is null ? Results.NotFound() : Results.Ok(snapshot);
             }
+            catch (SessionCapabilityException) { return Results.Problem(statusCode:409,title:"Gameplay Snapshot V3 required."); }
             catch (InvalidGameplaySnapshotException) { return Results.Problem(statusCode: 500, title: "Invalid character gameplay data."); }
             catch (NpgsqlException) { return Results.Problem(statusCode: 503, title: "Character data unavailable."); }
             catch (TimeoutException) { return Results.Problem(statusCode: 503, title: "Character data unavailable."); }
@@ -103,11 +114,11 @@ public static class CharacterEndpoints
                 await service.SoftDeleteAsync(account.Id, expectedRevision, ct);
                 return Results.NoContent();
             }));
-        group.MapGet("/inventory", async (CharacterService service, CancellationToken ct) =>
+        group.MapGet("/inventory", async (CharacterService service, CancellationToken ct) => await ReadSafe(async () =>
         {
             var account = await service.FindAccountAsync("local_development", subject, ct);
             return account is null ? Results.NotFound() : Results.Ok(await service.InventoryAsync(account.Id, ct));
-        });
+        }));
         group.MapGet("/stats", async (CharacterService service, CancellationToken ct) =>
             await ReadSafe(async () =>
         {
@@ -150,7 +161,7 @@ public static class CharacterEndpoints
     private static async Task<IResult> ReadSafe(Func<Task<IResult>> read)
     {
         try { return await read(); }
-        catch(SessionCapabilityException) { return Results.Problem(statusCode:409,title:"Session bootstrap requires a V2 catalog."); }
+        catch(SessionCapabilityException) { return Results.Problem(statusCode:409,title:"Unsupported gameplay catalog or contract."); }
         catch(NpgsqlException) { return Results.Problem(statusCode:503,title:"Character data unavailable."); }
         catch(TimeoutException) { return Results.Problem(statusCode:503,title:"Character data unavailable."); }
         catch(InvalidGameplaySnapshotException) { return Results.Problem(statusCode:500,title:"Invalid active catalog data."); }

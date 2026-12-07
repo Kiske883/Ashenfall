@@ -5,18 +5,19 @@ using System.Text.Json;
 using Ashenfall.Api.Catalog.Domain;
 using Ashenfall.Api.Catalog.Services;
 using Ashenfall.Api.Characters;
+using Ashenfall.Domain;
 
 namespace Ashenfall.CatalogPublisher.Balance;
 
 public sealed record BalanceLink(Guid SourceId, Guid TargetId);
 public sealed record BalanceEdit(string Parameter, decimal Value);
-public sealed record BalanceDifference(string Parameter, decimal? Before, decimal? After);
+public sealed record BalanceDifference(string Parameter, decimal? Before, decimal? After,string ChangeKind="Modified");
 public sealed record BalancePlan(int FormatVersion, Guid OperationId, string Version,
     Guid ExpectedActiveId, string ExpectedActiveHash, Guid ConfigurationId, string ConfigurationHash,
     IReadOnlyList<BalanceEdit> Changes, Guid? CharacterId, string TargetHash,
     bool NoOp, IReadOnlyList<BalanceDifference> Differences, int ClassMappings, int ItemMappings,
-    CharacterGameplaySnapshotV2? ExpectedSnapshot);
-public sealed record BalanceApplyResult(string Result, Guid ReleaseId, string Hash, CharacterGameplaySnapshotV2? Snapshot);
+    CharacterGameplaySnapshotV2? ExpectedSnapshot,BalancePlanV3? V3=null);
+public sealed record BalanceApplyResult(string Result, Guid ReleaseId, string Hash, CharacterGameplaySnapshotV2? Snapshot,PhysicalGameplaySnapshot? PhysicalSnapshot=null);
 
 /// <summary>Detached catalog data. No connections or writes; reusable by CLI and future administration clients.</summary>
 public sealed class BalanceCatalog
@@ -27,13 +28,25 @@ public sealed class BalanceCatalog
     public List<CatalogModifierV2> Modifiers { get; init; } = [];
     public List<BalanceLink> ClassLinks { get; init; } = [];
     public List<BalanceLink> ItemLinks { get; init; } = [];
+    public string IntegrityFormat {get;set;}=CombatCatalogHashV2.Format;
+    public CatalogPhysicalContent? Physical {get;set;}
+    public int Ruleset=>IntegrityFormat==CombatCatalogHashV3.Format?2:1;
     public string Hash { get; set; } = "";
-    public string ComputeHash() => CombatCatalogHashV2.Compute(Catalog, Combat, Levels, Modifiers,
-        ClassLinks.Select(x => (x.SourceId, x.TargetId)).ToArray(), ItemLinks.Select(x => (x.SourceId, x.TargetId)).ToArray());
+    public string V2Digest()=>CombatCatalogHashV2.Compute(Catalog,Combat,Levels,Modifiers,
+        ClassLinks.Select(x=>(x.SourceId,x.TargetId)).ToArray(),ItemLinks.Select(x=>(x.SourceId,x.TargetId)).ToArray());
+    public string ComputeHash()
+    {
+        if(IntegrityFormat==CatalogHash.Format && Physical is null) return CatalogHash.Compute(Catalog);
+        if(IntegrityFormat==CombatCatalogHashV2.Format && Physical is null) return V2Digest();
+        if(IntegrityFormat==CombatCatalogHashV3.Format && Physical is not null)
+            return CombatCatalogHashV3.Compute(Catalog,Combat,Levels,Modifiers,
+                ClassLinks.Select(x=>(x.SourceId,x.TargetId)).ToArray(),ItemLinks.Select(x=>(x.SourceId,x.TargetId)).ToArray(),Physical);
+        throw new InvalidOperationException("Unsupported or incomplete catalog integrity format.");
+    }
     public void Verify()
     {
-        if (Catalog.Release.ContentSha256 != CatalogHash.Compute(Catalog) || Hash != ComputeHash())
-            throw new InvalidOperationException("Catalog content or V2 manifest does not match canonical data.");
+        if(Catalog.Release.ContentSha256!=CatalogHash.Compute(Catalog) || Hash!=ComputeHash())
+            throw new InvalidOperationException("Catalog content or manifest does not match canonical data.");
     }
 }
 
@@ -63,17 +76,20 @@ public sealed class BalanceParameter
     public required decimal Minimum { get; init; }
     public required decimal Maximum { get; init; }
     public required int Scale { get; init; }
+    public string Support {get;init;}="gameplay-supported";
+    public bool Editable {get;init;}=true;
     internal object Owner { get; init; } = null!;
     internal System.Reflection.PropertyInfo Property { get; init; } = null!;
     public decimal? Value => Property.GetValue(Owner) is { } value ? Convert.ToDecimal(value, CultureInfo.InvariantCulture) : null;
     public void Set(decimal value)
     {
+        if(!Editable) throw new ArgumentException("Parameter is not editable: "+Key);
         if (value < Minimum || value > Maximum || decimal.Round(value, Scale) != value)
             throw new ArgumentException($"Invalid value for {Key}: expected {Minimum}..{Maximum}, scale {Scale}, unit {Unit}.");
         var type = Nullable.GetUnderlyingType(Property.PropertyType) ?? Property.PropertyType;
         Property.SetValue(Owner, Convert.ChangeType(value, type, CultureInfo.InvariantCulture));
     }
-    public object Describe() => new { Parameter = Key, Category, OwnerId, Value, Unit, Minimum, Maximum, Scale };
+    public object Describe() => new { Parameter = Key, Category, OwnerId, Value, Unit, Minimum, Maximum, Scale,Support,Editable };
 }
 
 public static class BalanceParameters
@@ -81,22 +97,23 @@ public static class BalanceParameters
     public static IReadOnlyList<BalanceParameter> Discover(BalanceCatalog data)
     {
         var result = new List<BalanceParameter>();
-        void Add(object owner, Guid id, string prefix, string property, decimal min, decimal max, int scale = 0, string unit = "points")
+        void Add(object owner, Guid id, string prefix, string property, decimal min, decimal max, int scale = 0, string unit = "points",string support="gameplay-supported",bool editable=true)
         {
             string key = string.Concat(property.Select((c, i) => char.IsUpper(c) && i > 0 ? "_" + char.ToLowerInvariant(c) : char.ToLowerInvariant(c).ToString()));
             result.Add(new BalanceParameter { Key = prefix + "/" + key, Category = prefix.Split('/')[0], OwnerId = id,
-                Unit = unit, Minimum = min, Maximum = max, Scale = scale, Owner = owner,
+                Unit = unit, Minimum = min, Maximum = max, Scale = scale, Owner = owner,Support=support,Editable=editable,
                 Property = owner.GetType().GetProperty(property) ?? throw new InvalidOperationException("Registry property missing.") });
         }
         foreach (var c in data.Catalog.Classes)
         {
             var p = "class/" + c.Code;
             Add(c, c.Id, p, nameof(c.BaseMaxHealth), 1, 10000, unit: "HP");
-            Add(c, c.Id, p, nameof(c.FixedDamage), 0, 1000, unit: "HP damage");
-            foreach (string field in new[] { "BaseStrength", "BaseDexterity", "BaseVitality", "BaseArmor" }) Add(c, c.Id, p, field, 0, int.MaxValue);
+            Add(c, c.Id, p, nameof(c.FixedDamage), 0, 1000, unit: "HP damage",support:"fixed-damage compatibility");
+            foreach (string field in new[] { "BaseStrength", "BaseDexterity", "BaseVitality", "BaseArmor" }) Add(c, c.Id, p, field, 0, int.MaxValue,support:field=="BaseArmor" && data.Ruleset==2?"physical armor":"reference/legacy");
             foreach (string field in new[] { "MoveSpeedMps", "MeleeRangeM" }) Add(c, c.Id, p, field, .001m, 9999.999m, 3, field == "MoveSpeedMps" ? "m/s" : "m");
-            Add(c, c.Id, p, "AttackCycleMs", 100, int.MaxValue, unit: "ms"); Add(c, c.Id, p, "ImpactMs", 0, int.MaxValue, unit: "ms");
-            var combat = data.Combat.Single(x => x.ClassId == c.Id);
+            Add(c, c.Id, p, "AttackCycleMs", data.Ruleset==2?170:100, data.Ruleset==2?17000:int.MaxValue, unit: "ms"); Add(c, c.Id, p, "ImpactMs", data.Ruleset==2?94:0, data.Ruleset==2?9400:int.MaxValue, unit: "ms");
+            var combat = data.Combat.SingleOrDefault(x => x.ClassId == c.Id);
+            if(combat is null) continue;
             Add(combat, c.Id, p, "MinDamage", 0, 1000, unit: "HP damage"); Add(combat, c.Id, p, "MaxDamage", 0, 1000, unit: "HP damage");
             Add(combat, c.Id, p, "CriticalChancePercent", 0, 100, 4, "percent (5 means 5%)");
             Add(combat, c.Id, p, "CriticalDamageBonusPercent", 0, 100000, 4, "bonus percent (100 means +100%)");
@@ -123,7 +140,19 @@ public static class BalanceParameters
         {
             var item = data.Catalog.Items.Single(x => x.Id == m.ItemId);
             Add(m, m.ItemId, "modifier/" + item.Code + "/" + m.StatCode + "/" + m.ModifierKind, "Amount", -100000, 100000, 4,
-                m.StatCode is "critical_chance" or "critical_multiplier" ? "percentage points" : m.ModifierKind == "percent" ? "percent" : "flat points");
+                m.StatCode is "critical_chance" or "critical_multiplier" ? "percentage points" : m.ModifierKind == "percent" ? "percent" : "flat points",
+                m.StatCode=="attack_speed"?"unsupported":m.StatCode=="armor" && data.Ruleset!=2?"calculated, not mitigated":m.StatCode is "strength" or "dexterity" or "vitality"?"reference attribute":"gameplay-supported",m.StatCode!="attack_speed");
+        }
+        if(data.Physical is {} physical)
+        {
+            Add(physical.Rules,data.Catalog.Release.Id,"rules","MitigationK",1,1000000,4,"armor scale K");
+            foreach(var w in physical.Weapons)
+            {
+                var item=data.Catalog.Items.Single(x=>x.Id==w.ItemDefinitionId);var prefix="weapon/"+item.Code;
+                Add(w.Timing,item.Id,prefix,"CycleMs",170,17000,unit:"ms");
+                Add(w.Timing,item.Id,prefix,"ImpactMs",94,9400,unit:"ms");
+                Add(w.Timing,item.Id,prefix,"RecoveryMs",76,7600,unit:"ms",support:"derived",editable:false);
+            }
         }
         return result.OrderBy(x => x.Key, StringComparer.Ordinal).ToArray();
     }

@@ -8,14 +8,18 @@ public sealed record EffectiveCharacterCatalog(CatalogSnapshot Active,
     IReadOnlyList<CharacterClass> Classes, IReadOnlyList<ItemDefinition> Items, IReadOnlyList<CatalogRelease> Releases,
     IReadOnlyCollection<CatalogCombatClassV2> Combat, IReadOnlyCollection<CatalogProgressionV2> Progression,
     IReadOnlyCollection<CatalogModifierV2> Modifiers, IReadOnlyCollection<(Guid SourceId, Guid TargetId)> ClassLinks,
-    IReadOnlyCollection<(Guid SourceId, Guid TargetId)> ItemLinks, string? V2Hash)
+    IReadOnlyCollection<(Guid SourceId, Guid TargetId)> ItemLinks, string? V2Hash, CatalogPhysicalContent? Physical=null,string? V3Hash=null)
 {
+    public bool IsV3=>Physical is not null && V3Hash is not null;
+    public string HashFormat=>IsV3?CombatCatalogHashV3.Format:CombatCatalogHashV2.Format;
     public bool IsV2 => V2Hash is not null;
-    public string Hash => V2Hash ?? Active.Release.ContentSha256 ?? throw new InvalidGameplaySnapshotException();
-    public void Validate()
+    public string Hash => V3Hash ?? V2Hash ?? Active.Release.ContentSha256 ?? throw new InvalidGameplaySnapshotException();
+    public void Validate(bool allowHistorical=false)
     {
-        if (Active.Release.Status != CatalogStates.Published || Active.Release.PublishedAt is null ||
+        if ((Active.Release.Status != CatalogStates.Published && !(allowHistorical&&Active.Release.Status==CatalogStates.Retired)) || Active.Release.PublishedAt is null ||
             (IsV2 && V2Hash != CombatCatalogHashV2.Compute(Active, Combat, Progression, Modifiers, ClassLinks, ItemLinks)))
+            throw new InvalidGameplaySnapshotException();
+        if((Physical is null)!=(V3Hash is null) || IsV3 && V3Hash!=CombatCatalogHashV3.Compute(Active,Combat,Progression,Modifiers,ClassLinks,ItemLinks,Physical!))
             throw new InvalidGameplaySnapshotException();
     }
     public CharacterClass ResolveClass(Guid historicalId)

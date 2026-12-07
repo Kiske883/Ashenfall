@@ -35,8 +35,11 @@ public sealed class CharacterService
         }
     }
 
-    public Task<CharacterRow?> GetActiveAsync(Guid accountId, CancellationToken ct) =>
-        db.Characters.AsNoTracking().SingleOrDefaultAsync(x => x.AccountId == accountId && x.DeletedAt == null, ct);
+    public async Task<CharacterRow?> GetActiveAsync(Guid accountId, CancellationToken ct) {
+        var c=await db.Characters.AsNoTracking().SingleOrDefaultAsync(x => x.AccountId == accountId && x.DeletedAt == null, ct);
+        if(c is not null)await Ashenfall.Api.Advanced.AdvancedPersistence.RequireCompatibleModeAsync(db,c.Id,ct);
+        return c;
+    }
 
     public async Task<CharacterRow> CreateAsync(Guid accountId, Guid classId, string name, CancellationToken ct)
     {
@@ -107,6 +110,12 @@ public sealed class CharacterService
         var equipped=await (from gear in db.Equipment join item in db.OwnedItems on gear.OwnedItemId equals item.Id
             where gear.CharacterId==character.Id && item.CharacterId==character.Id select item.ItemDefinitionId).ToListAsync(ct);
         var result=view.Calculate(character,equipped).Stats;
+        if(db.AdvancedEnabled) {
+            var owned=await db.OwnedItems.AsNoTracking().Where(i=>i.CharacterId==character.Id).ToListAsync(ct);
+            var gear=await db.Equipment.AsNoTracking().Where(e=>e.CharacterId==character.Id).ToListAsync(ct);
+            var b=SessionBootstrapFactory.Create(view,character,owned,gear,await Ashenfall.Api.Advanced.AdvancedPersistence.ItemsAsync(db,character.Id,ct));
+            var x=b.EffectiveStats;result=new(x.Level,x.MaxHealth,x.Damage,x.Strength,x.Dexterity,x.Vitality,x.Armor);
+        }
         await tx.CommitAsync(ct);return result;
     }
 
@@ -120,6 +129,10 @@ public sealed class CharacterService
         var owned=await db.OwnedItems.AsNoTracking().Where(x=>x.CharacterId==character.Id).ToListAsync(ct);
         var equipment=await db.Equipment.AsNoTracking().Where(x=>x.CharacterId==character.Id).ToListAsync(ct);
         var result=CharacterInventoryViewFactory.Create(view,character,owned,equipment);
+        if(db.AdvancedEnabled){var b=SessionBootstrapFactory.Create(view,character,owned,equipment,await Ashenfall.Api.Advanced.AdvancedPersistence.ItemsAsync(db,character.Id,ct));var s=b.EffectiveStats;
+            result=result with{EffectiveStats=new(s.Level,s.MaxHealth,s.Damage,s.Strength,s.Dexterity,s.Vitality,s.Armor),Items=result.Items.Where(i=>!b.Advanced!.Sockets.Any(x=>x.GemId==i.OwnedItemId)).Select(i=>i with{DisplayName=b.Advanced!.Instances.SingleOrDefault(s=>s.OwnedItemId==i.OwnedItemId)?.CustomName??i.DisplayName,
+                Modifiers=Ashenfall.Domain.EquipmentGeneration.Modifiers(b,i.OwnedItemId).Select(m=>new ItemModifierView(m.StatCode,m.ModifierKind,m.Amount,true)).ToArray()}).ToArray()};
+        }
         await tx.CommitAsync(ct);return result;
     }
 
@@ -127,7 +140,8 @@ public sealed class CharacterService
     {
         var ids=await (from gear in db.Equipment join item in db.OwnedItems on gear.OwnedItemId equals item.Id
             where gear.CharacterId==character.Id && item.CharacterId==character.Id select item.ItemDefinitionId).ToListAsync(ct);
-        view.Calculate(character,ids);
+        if(db.AdvancedEnabled){var owned=await db.OwnedItems.AsNoTracking().Where(i=>i.CharacterId==character.Id).ToListAsync(ct);var gear=await db.Equipment.AsNoTracking().Where(e=>e.CharacterId==character.Id).ToListAsync(ct);SessionBootstrapFactory.Create(view,character,owned,gear,await Ashenfall.Api.Advanced.AdvancedPersistence.ItemsAsync(db,character.Id,ct));}
+        else view.Calculate(character,ids);
     }
 
     /// <summary>Trusted server-side grant only; never expose as a client inventory endpoint.</summary>
@@ -156,10 +170,12 @@ public sealed class CharacterService
     {
         await using var tx = await CatalogPublicationSynchronization.BeginCommandAsync(db,ct);
         var character = await LockCharacterByIdAsync(characterId, ct);
+        if(db.AdvancedEnabled && await db.Set<Ashenfall.Api.Advanced.AdvancedSocketRow>().AnyAsync(s=>s.CharacterId==characterId&&(s.ItemId==itemId||s.GemId==itemId),ct))throw new ArgumentException("Extract gems before changing this item.");
         var item = await db.OwnedItems.SingleOrDefaultAsync(x =>
             x.Id == itemId && x.CharacterId == characterId, ct)
             ?? throw new ArgumentException("Owned item not found.");
         var view=await ActiveCatalogReader.LoadAsync(db,ct);
+        if(db.AdvancedEnabled && await db.Set<Ashenfall.Api.Advanced.AdvancedItemRow>().AnyAsync(i=>i.ItemId==itemId,ct))throw new ArgumentException("Individual equipment quantities are not interchangeable stacks.");
         view.ResolveClass(character.ClassDefinitionId);
         CharacterCatalogCommands.Quantity(view,item,expectedRevision,quantity,await db.Equipment.AnyAsync(x=>x.OwnedItemId==itemId,ct));
         item.Quantity = quantity;
@@ -177,6 +193,7 @@ public sealed class CharacterService
     {
         await using var tx = await CatalogPublicationSynchronization.BeginCommandAsync(db,ct);
         var character = await LockCharacterByIdAsync(characterId, ct);
+        if(db.AdvancedEnabled && await db.Set<Ashenfall.Api.Advanced.AdvancedSocketRow>().AnyAsync(s=>s.CharacterId==characterId&&(s.ItemId==itemId||s.GemId==itemId),ct))throw new ArgumentException("Extract gems before changing this item.");
         var item = await db.OwnedItems.SingleOrDefaultAsync(x =>
             x.Id == itemId && x.CharacterId == characterId, ct)
             ?? throw new ArgumentException("Owned item not found.");
@@ -208,6 +225,7 @@ public sealed class CharacterService
         var current=await db.Equipment.Where(x=>x.CharacterId==character.Id).ToListAsync(ct);
         var owned=await db.OwnedItems.AsNoTracking().Where(x=>x.CharacterId==character.Id).ToListAsync(ct);
         CharacterCatalogCommands.Equip(view,character,item,slot,expectedRevision,owned,current);
+        if(db.AdvancedEnabled){var proposed=current.Where(e=>e.SlotCode!=slot).Append(new EquipmentRow{CharacterId=character.Id,SlotCode=slot,OwnedItemId=ownedId}).ToArray();SessionBootstrapFactory.Create(view,character,owned,proposed,await Ashenfall.Api.Advanced.AdvancedPersistence.ItemsAsync(db,character.Id,ct));}
         var previous = current.FirstOrDefault(x => x.SlotCode == slot);
         if (previous is not null)
         {
@@ -231,7 +249,8 @@ public sealed class CharacterService
         var view=await ActiveCatalogReader.LoadAsync(db,ct);
         var remaining=await (from gear in db.Equipment join item in db.OwnedItems on gear.OwnedItemId equals item.Id
             where gear.CharacterId==character.Id && item.CharacterId==character.Id && gear.SlotCode!=slot select item.ItemDefinitionId).ToListAsync(ct);
-        view.Calculate(character,remaining);
+        if(db.AdvancedEnabled){var owned=await db.OwnedItems.AsNoTracking().Where(i=>i.CharacterId==character.Id).ToListAsync(ct);var gear=await db.Equipment.AsNoTracking().Where(e=>e.CharacterId==character.Id&&e.SlotCode!=slot).ToListAsync(ct);SessionBootstrapFactory.Create(view,character,owned,gear,await Ashenfall.Api.Advanced.AdvancedPersistence.ItemsAsync(db,character.Id,ct));}
+        else view.Calculate(character,remaining);
         db.Equipment.Remove(equipped);
         character.RowRevision++;
         character.UpdatedAt = DateTimeOffset.UtcNow;
@@ -245,6 +264,7 @@ public sealed class CharacterService
             $"SELECT * FROM player_characters WHERE account_id = {accountId} AND deleted_at IS NULL FOR UPDATE")
             .SingleOrDefaultAsync(ct);
         if (character is null) throw new DbUpdateConcurrencyException("Character is absent.");
+        await Ashenfall.Api.Advanced.AdvancedPersistence.RequireCompatibleModeAsync(db,character.Id,ct);
         CharacterCatalogCommands.Revision(character.RowRevision,expectedRevision);
         return character;
     }
@@ -254,6 +274,8 @@ public sealed class CharacterService
         var character = await db.Characters.FromSqlInterpolated(
             $"SELECT * FROM player_characters WHERE id = {characterId} AND deleted_at IS NULL FOR UPDATE")
             .SingleOrDefaultAsync(ct);
-        return character ?? throw new ArgumentException("Character is absent or deleted.");
+        if(character is null)throw new ArgumentException("Character is absent or deleted.");
+        await Ashenfall.Api.Advanced.AdvancedPersistence.RequireCompatibleModeAsync(db,character.Id,ct);
+        return character;
     }
 }

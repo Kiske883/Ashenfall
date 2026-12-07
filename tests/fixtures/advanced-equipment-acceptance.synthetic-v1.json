@@ -1,0 +1,3744 @@
+{
+  "schemaVersion": 1,
+  "notice": "SYNTHETIC PROPOSAL ONLY. No verified real catalog IDs or published balance. Deterministic policies are acceptance fixtures, never an ordinary gameplay override.",
+  "ordinary": {
+    "schemaVersion": 1,
+    "version": "acceptance-random-v1",
+    "catalogHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "mapKey": "preview",
+    "mapRevision": 1,
+    "bounds": {
+      "minimum": {
+        "x": -20,
+        "y": -2,
+        "z": -20
+      },
+      "maximum": {
+        "x": 20,
+        "y": 5,
+        "z": 20
+      }
+    },
+    "pickupRadius": 2,
+    "verticalTolerance": 0.75,
+    "spawns": [
+      {
+        "key": "guardian",
+        "enemyCode": "fallen_guardian",
+        "anchor": {
+          "x": 0,
+          "y": 0,
+          "z": -5
+        }
+      }
+    ],
+    "rewards": [
+      {
+        "enemyCode": "fallen_guardian",
+        "characterExperience": 25,
+        "equipmentExperience": 10,
+        "dropBasisPoints": 3000,
+        "choices": [
+          {
+            "generationVersion": "synthetic-guardian_sword",
+            "weight": 1
+          },
+          {
+            "generationVersion": "acceptance-training_battle_axe",
+            "weight": 1
+          },
+          {
+            "generationVersion": "acceptance-shield",
+            "weight": 1
+          },
+          {
+            "generationVersion": "acceptance-chest",
+            "weight": 1
+          },
+          {
+            "generationVersion": "acceptance-gem-strength",
+            "weight": 1
+          },
+          {
+            "generationVersion": "acceptance-gem-critical",
+            "weight": 1
+          },
+          {
+            "generationVersion": "acceptance-gem-vitality",
+            "weight": 1
+          }
+        ],
+        "equipmentDistribution": null
+      }
+    ],
+    "generators": [
+      {
+        "schemaVersion": 1,
+        "version": "synthetic-guardian_sword",
+        "definitionId": "ee000000-0000-0000-0000-000000000011",
+        "definitionCode": "guardian_sword",
+        "category": "weapon",
+        "equipSlot": "main_hand",
+        "handRequirement": 1,
+        "stackable": false,
+        "maximumStack": 1,
+        "kind": "equipment",
+        "gemTag": "",
+        "allowedGemTags": [
+          "strength",
+          "critical",
+          "vitality"
+        ],
+        "requiredCharacterLevel": 1,
+        "initialLevel": {
+          "minimum": 1,
+          "maximum": 2
+        },
+        "progression": {
+          "version": "synthetic-curve-v1",
+          "thresholds": [
+            0,
+            10,
+            30,
+            60,
+            100
+          ],
+          "perLevel": [
+            {
+              "stat": "min_damage",
+              "kind": "flat",
+              "amount": 1
+            },
+            {
+              "stat": "max_damage",
+              "kind": "flat",
+              "amount": 1
+            }
+          ]
+        },
+        "baseStats": [
+          {
+            "stat": "min_damage",
+            "kind": "flat",
+            "amount": {
+              "minimum": 8,
+              "maximum": 10
+            }
+          },
+          {
+            "stat": "max_damage",
+            "kind": "flat",
+            "amount": {
+              "minimum": 13,
+              "maximum": 16
+            }
+          }
+        ],
+        "rarities": [
+          {
+            "id": "normal",
+            "weight": 60,
+            "enchantments": {
+              "minimum": 0,
+              "maximum": 0
+            },
+            "sockets": {
+              "minimum": 0,
+              "maximum": 1
+            },
+            "maximumLevel": {
+              "minimum": 2,
+              "maximum": 5
+            },
+            "allowedEnchantments": []
+          },
+          {
+            "id": "magic",
+            "weight": 25,
+            "enchantments": {
+              "minimum": 1,
+              "maximum": 1
+            },
+            "sockets": {
+              "minimum": 1,
+              "maximum": 2
+            },
+            "maximumLevel": {
+              "minimum": 2,
+              "maximum": 5
+            },
+            "allowedEnchantments": [
+              "sturdy",
+              "vital"
+            ]
+          },
+          {
+            "id": "extraordinary",
+            "weight": 12,
+            "enchantments": {
+              "minimum": 2,
+              "maximum": 2
+            },
+            "sockets": {
+              "minimum": 1,
+              "maximum": 2
+            },
+            "maximumLevel": {
+              "minimum": 2,
+              "maximum": 5
+            },
+            "allowedEnchantments": [
+              "sturdy",
+              "vital"
+            ]
+          },
+          {
+            "id": "legendary",
+            "weight": 3,
+            "enchantments": {
+              "minimum": 2,
+              "maximum": 2
+            },
+            "sockets": {
+              "minimum": 2,
+              "maximum": 2
+            },
+            "maximumLevel": {
+              "minimum": 3,
+              "maximum": 5
+            },
+            "allowedEnchantments": [
+              "sturdy",
+              "vital"
+            ]
+          }
+        ],
+        "enchantments": [
+          {
+            "id": "sturdy",
+            "effectKind": "numeric",
+            "stat": "armor",
+            "kind": "flat",
+            "amount": {
+              "minimum": 1,
+              "maximum": 3
+            },
+            "weight": 1,
+            "exclusionGroup": "armor"
+          },
+          {
+            "id": "vital",
+            "effectKind": "numeric",
+            "stat": "max_health",
+            "kind": "flat",
+            "amount": {
+              "minimum": 2,
+              "maximum": 5
+            },
+            "weight": 1,
+            "exclusionGroup": "health"
+          }
+        ],
+        "receivesExperience": true,
+        "weaponTiming": {
+          "cycleMs": 1400,
+          "impactMs": 774,
+          "recoveryMs": 626
+        }
+      },
+      {
+        "schemaVersion": 1,
+        "version": "acceptance-training_battle_axe",
+        "definitionId": "ee000000-0000-0000-0000-000000000012",
+        "definitionCode": "training_battle_axe",
+        "category": "weapon",
+        "equipSlot": "main_hand",
+        "handRequirement": 2,
+        "stackable": false,
+        "maximumStack": 1,
+        "kind": "equipment",
+        "gemTag": "",
+        "allowedGemTags": [
+          "strength",
+          "critical",
+          "vitality"
+        ],
+        "requiredCharacterLevel": 1,
+        "initialLevel": {
+          "minimum": 1,
+          "maximum": 2
+        },
+        "progression": {
+          "version": "synthetic-curve-v1",
+          "thresholds": [
+            0,
+            10,
+            30,
+            60,
+            100
+          ],
+          "perLevel": [
+            {
+              "stat": "min_damage",
+              "kind": "flat",
+              "amount": 1
+            },
+            {
+              "stat": "max_damage",
+              "kind": "flat",
+              "amount": 1
+            }
+          ]
+        },
+        "baseStats": [
+          {
+            "stat": "min_damage",
+            "kind": "flat",
+            "amount": {
+              "minimum": 23,
+              "maximum": 28
+            }
+          },
+          {
+            "stat": "max_damage",
+            "kind": "flat",
+            "amount": {
+              "minimum": 40,
+              "maximum": 43
+            }
+          }
+        ],
+        "rarities": [
+          {
+            "id": "normal",
+            "weight": 60,
+            "enchantments": {
+              "minimum": 0,
+              "maximum": 0
+            },
+            "sockets": {
+              "minimum": 0,
+              "maximum": 1
+            },
+            "maximumLevel": {
+              "minimum": 2,
+              "maximum": 5
+            },
+            "allowedEnchantments": []
+          },
+          {
+            "id": "magic",
+            "weight": 25,
+            "enchantments": {
+              "minimum": 1,
+              "maximum": 1
+            },
+            "sockets": {
+              "minimum": 1,
+              "maximum": 2
+            },
+            "maximumLevel": {
+              "minimum": 2,
+              "maximum": 5
+            },
+            "allowedEnchantments": [
+              "sturdy",
+              "vital"
+            ]
+          },
+          {
+            "id": "extraordinary",
+            "weight": 12,
+            "enchantments": {
+              "minimum": 2,
+              "maximum": 2
+            },
+            "sockets": {
+              "minimum": 1,
+              "maximum": 2
+            },
+            "maximumLevel": {
+              "minimum": 2,
+              "maximum": 5
+            },
+            "allowedEnchantments": [
+              "sturdy",
+              "vital"
+            ]
+          },
+          {
+            "id": "legendary",
+            "weight": 3,
+            "enchantments": {
+              "minimum": 2,
+              "maximum": 2
+            },
+            "sockets": {
+              "minimum": 2,
+              "maximum": 2
+            },
+            "maximumLevel": {
+              "minimum": 3,
+              "maximum": 5
+            },
+            "allowedEnchantments": [
+              "sturdy",
+              "vital"
+            ]
+          }
+        ],
+        "enchantments": [
+          {
+            "id": "sturdy",
+            "effectKind": "numeric",
+            "stat": "armor",
+            "kind": "flat",
+            "amount": {
+              "minimum": 1,
+              "maximum": 3
+            },
+            "weight": 1,
+            "exclusionGroup": "armor"
+          },
+          {
+            "id": "vital",
+            "effectKind": "numeric",
+            "stat": "max_health",
+            "kind": "flat",
+            "amount": {
+              "minimum": 2,
+              "maximum": 5
+            },
+            "weight": 1,
+            "exclusionGroup": "health"
+          }
+        ],
+        "receivesExperience": true,
+        "weaponTiming": {
+          "cycleMs": 2000,
+          "impactMs": 1106,
+          "recoveryMs": 894
+        }
+      },
+      {
+        "schemaVersion": 1,
+        "version": "acceptance-shield",
+        "definitionId": "ee000000-0000-0000-0000-000000000013",
+        "definitionCode": "test_shield",
+        "category": "armor",
+        "equipSlot": "off_hand",
+        "handRequirement": null,
+        "stackable": false,
+        "maximumStack": 1,
+        "kind": "equipment",
+        "gemTag": "",
+        "allowedGemTags": [
+          "strength",
+          "critical",
+          "vitality"
+        ],
+        "requiredCharacterLevel": 1,
+        "initialLevel": {
+          "minimum": 1,
+          "maximum": 2
+        },
+        "progression": {
+          "version": "synthetic-curve-v1",
+          "thresholds": [
+            0,
+            10,
+            30,
+            60,
+            100
+          ],
+          "perLevel": [
+            {
+              "stat": "armor",
+              "kind": "flat",
+              "amount": 1
+            }
+          ]
+        },
+        "baseStats": [
+          {
+            "stat": "armor",
+            "kind": "flat",
+            "amount": {
+              "minimum": 15,
+              "maximum": 20
+            }
+          }
+        ],
+        "rarities": [
+          {
+            "id": "normal",
+            "weight": 60,
+            "enchantments": {
+              "minimum": 0,
+              "maximum": 0
+            },
+            "sockets": {
+              "minimum": 0,
+              "maximum": 1
+            },
+            "maximumLevel": {
+              "minimum": 2,
+              "maximum": 5
+            },
+            "allowedEnchantments": []
+          },
+          {
+            "id": "magic",
+            "weight": 25,
+            "enchantments": {
+              "minimum": 1,
+              "maximum": 1
+            },
+            "sockets": {
+              "minimum": 1,
+              "maximum": 2
+            },
+            "maximumLevel": {
+              "minimum": 2,
+              "maximum": 5
+            },
+            "allowedEnchantments": [
+              "sturdy",
+              "vital"
+            ]
+          },
+          {
+            "id": "extraordinary",
+            "weight": 12,
+            "enchantments": {
+              "minimum": 2,
+              "maximum": 2
+            },
+            "sockets": {
+              "minimum": 1,
+              "maximum": 2
+            },
+            "maximumLevel": {
+              "minimum": 2,
+              "maximum": 5
+            },
+            "allowedEnchantments": [
+              "sturdy",
+              "vital"
+            ]
+          },
+          {
+            "id": "legendary",
+            "weight": 3,
+            "enchantments": {
+              "minimum": 2,
+              "maximum": 2
+            },
+            "sockets": {
+              "minimum": 2,
+              "maximum": 2
+            },
+            "maximumLevel": {
+              "minimum": 3,
+              "maximum": 5
+            },
+            "allowedEnchantments": [
+              "sturdy",
+              "vital"
+            ]
+          }
+        ],
+        "enchantments": [
+          {
+            "id": "sturdy",
+            "effectKind": "numeric",
+            "stat": "armor",
+            "kind": "flat",
+            "amount": {
+              "minimum": 1,
+              "maximum": 3
+            },
+            "weight": 1,
+            "exclusionGroup": "armor"
+          },
+          {
+            "id": "vital",
+            "effectKind": "numeric",
+            "stat": "max_health",
+            "kind": "flat",
+            "amount": {
+              "minimum": 2,
+              "maximum": 5
+            },
+            "weight": 1,
+            "exclusionGroup": "health"
+          }
+        ],
+        "receivesExperience": true,
+        "weaponTiming": null
+      },
+      {
+        "schemaVersion": 1,
+        "version": "acceptance-chest",
+        "definitionId": "ee000000-0000-0000-0000-000000000031",
+        "definitionCode": "acceptance_chest",
+        "category": "armor",
+        "equipSlot": "chest",
+        "handRequirement": null,
+        "stackable": false,
+        "maximumStack": 1,
+        "kind": "equipment",
+        "gemTag": "",
+        "allowedGemTags": [
+          "strength",
+          "critical",
+          "vitality"
+        ],
+        "requiredCharacterLevel": 1,
+        "initialLevel": {
+          "minimum": 1,
+          "maximum": 2
+        },
+        "progression": {
+          "version": "synthetic-curve-v1",
+          "thresholds": [
+            0,
+            10,
+            30,
+            60,
+            100
+          ],
+          "perLevel": [
+            {
+              "stat": "armor",
+              "kind": "flat",
+              "amount": 1
+            }
+          ]
+        },
+        "baseStats": [
+          {
+            "stat": "armor",
+            "kind": "flat",
+            "amount": {
+              "minimum": 8,
+              "maximum": 12
+            }
+          }
+        ],
+        "rarities": [
+          {
+            "id": "normal",
+            "weight": 60,
+            "enchantments": {
+              "minimum": 0,
+              "maximum": 0
+            },
+            "sockets": {
+              "minimum": 0,
+              "maximum": 1
+            },
+            "maximumLevel": {
+              "minimum": 2,
+              "maximum": 5
+            },
+            "allowedEnchantments": []
+          },
+          {
+            "id": "magic",
+            "weight": 25,
+            "enchantments": {
+              "minimum": 1,
+              "maximum": 1
+            },
+            "sockets": {
+              "minimum": 1,
+              "maximum": 2
+            },
+            "maximumLevel": {
+              "minimum": 2,
+              "maximum": 5
+            },
+            "allowedEnchantments": [
+              "sturdy",
+              "vital"
+            ]
+          },
+          {
+            "id": "extraordinary",
+            "weight": 12,
+            "enchantments": {
+              "minimum": 2,
+              "maximum": 2
+            },
+            "sockets": {
+              "minimum": 1,
+              "maximum": 2
+            },
+            "maximumLevel": {
+              "minimum": 2,
+              "maximum": 5
+            },
+            "allowedEnchantments": [
+              "sturdy",
+              "vital"
+            ]
+          },
+          {
+            "id": "legendary",
+            "weight": 3,
+            "enchantments": {
+              "minimum": 2,
+              "maximum": 2
+            },
+            "sockets": {
+              "minimum": 2,
+              "maximum": 2
+            },
+            "maximumLevel": {
+              "minimum": 3,
+              "maximum": 5
+            },
+            "allowedEnchantments": [
+              "sturdy",
+              "vital"
+            ]
+          }
+        ],
+        "enchantments": [
+          {
+            "id": "sturdy",
+            "effectKind": "numeric",
+            "stat": "armor",
+            "kind": "flat",
+            "amount": {
+              "minimum": 1,
+              "maximum": 3
+            },
+            "weight": 1,
+            "exclusionGroup": "armor"
+          },
+          {
+            "id": "vital",
+            "effectKind": "numeric",
+            "stat": "max_health",
+            "kind": "flat",
+            "amount": {
+              "minimum": 2,
+              "maximum": 5
+            },
+            "weight": 1,
+            "exclusionGroup": "health"
+          }
+        ],
+        "receivesExperience": true,
+        "weaponTiming": null
+      },
+      {
+        "schemaVersion": 1,
+        "version": "acceptance-gem-strength",
+        "definitionId": "ee000000-0000-0000-0000-000000000041",
+        "definitionCode": "acceptance_gem_strength",
+        "category": "consumable",
+        "equipSlot": null,
+        "handRequirement": null,
+        "stackable": false,
+        "maximumStack": 1,
+        "kind": "gem",
+        "gemTag": "strength",
+        "allowedGemTags": [],
+        "requiredCharacterLevel": 1,
+        "initialLevel": {
+          "minimum": 1,
+          "maximum": 1
+        },
+        "progression": {
+          "version": "acceptance-gem-static-v1",
+          "thresholds": [
+            0
+          ],
+          "perLevel": []
+        },
+        "baseStats": [
+          {
+            "stat": "strength",
+            "kind": "flat",
+            "amount": {
+              "minimum": 1,
+              "maximum": 3
+            }
+          }
+        ],
+        "rarities": [
+          {
+            "id": "normal",
+            "weight": 1,
+            "enchantments": {
+              "minimum": 0,
+              "maximum": 0
+            },
+            "sockets": {
+              "minimum": 0,
+              "maximum": 0
+            },
+            "maximumLevel": {
+              "minimum": 1,
+              "maximum": 1
+            },
+            "allowedEnchantments": []
+          }
+        ],
+        "enchantments": [],
+        "receivesExperience": false,
+        "weaponTiming": null
+      },
+      {
+        "schemaVersion": 1,
+        "version": "acceptance-gem-critical",
+        "definitionId": "ee000000-0000-0000-0000-000000000042",
+        "definitionCode": "acceptance_gem_critical",
+        "category": "consumable",
+        "equipSlot": null,
+        "handRequirement": null,
+        "stackable": false,
+        "maximumStack": 1,
+        "kind": "gem",
+        "gemTag": "critical",
+        "allowedGemTags": [],
+        "requiredCharacterLevel": 1,
+        "initialLevel": {
+          "minimum": 1,
+          "maximum": 1
+        },
+        "progression": {
+          "version": "acceptance-gem-static-v1",
+          "thresholds": [
+            0
+          ],
+          "perLevel": []
+        },
+        "baseStats": [
+          {
+            "stat": "critical_chance",
+            "kind": "flat",
+            "amount": {
+              "minimum": 1,
+              "maximum": 2
+            }
+          }
+        ],
+        "rarities": [
+          {
+            "id": "normal",
+            "weight": 1,
+            "enchantments": {
+              "minimum": 0,
+              "maximum": 0
+            },
+            "sockets": {
+              "minimum": 0,
+              "maximum": 0
+            },
+            "maximumLevel": {
+              "minimum": 1,
+              "maximum": 1
+            },
+            "allowedEnchantments": []
+          }
+        ],
+        "enchantments": [],
+        "receivesExperience": false,
+        "weaponTiming": null
+      },
+      {
+        "schemaVersion": 1,
+        "version": "acceptance-gem-vitality",
+        "definitionId": "ee000000-0000-0000-0000-000000000043",
+        "definitionCode": "acceptance_gem_vitality",
+        "category": "consumable",
+        "equipSlot": null,
+        "handRequirement": null,
+        "stackable": false,
+        "maximumStack": 1,
+        "kind": "gem",
+        "gemTag": "vitality",
+        "allowedGemTags": [],
+        "requiredCharacterLevel": 1,
+        "initialLevel": {
+          "minimum": 1,
+          "maximum": 1
+        },
+        "progression": {
+          "version": "acceptance-gem-static-v1",
+          "thresholds": [
+            0
+          ],
+          "perLevel": []
+        },
+        "baseStats": [
+          {
+            "stat": "vitality",
+            "kind": "flat",
+            "amount": {
+              "minimum": 1,
+              "maximum": 3
+            }
+          }
+        ],
+        "rarities": [
+          {
+            "id": "normal",
+            "weight": 1,
+            "enchantments": {
+              "minimum": 0,
+              "maximum": 0
+            },
+            "sockets": {
+              "minimum": 0,
+              "maximum": 0
+            },
+            "maximumLevel": {
+              "minimum": 1,
+              "maximum": 1
+            },
+            "allowedEnchantments": []
+          }
+        ],
+        "enchantments": [],
+        "receivesExperience": false,
+        "weaponTiming": null
+      }
+    ]
+  },
+  "deterministic": [
+    {
+      "schemaVersion": 1,
+      "version": "synthetic-guardian_sword-normal",
+      "catalogHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mapKey": "preview",
+      "mapRevision": 1,
+      "bounds": {
+        "minimum": {
+          "x": -20,
+          "y": -2,
+          "z": -20
+        },
+        "maximum": {
+          "x": 20,
+          "y": 5,
+          "z": 20
+        }
+      },
+      "pickupRadius": 2,
+      "verticalTolerance": 0.75,
+      "spawns": [
+        {
+          "key": "guardian",
+          "enemyCode": "fallen_guardian",
+          "anchor": {
+            "x": 0,
+            "y": 0,
+            "z": -5
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "enemyCode": "fallen_guardian",
+          "characterExperience": 25,
+          "equipmentExperience": 10,
+          "dropBasisPoints": 10000,
+          "choices": [
+            {
+              "generationVersion": "synthetic-guardian_sword-normal",
+              "weight": 1
+            }
+          ],
+          "equipmentDistribution": null
+        }
+      ],
+      "generators": [
+        {
+          "schemaVersion": 1,
+          "version": "synthetic-guardian_sword-normal",
+          "definitionId": "ee000000-0000-0000-0000-000000000011",
+          "definitionCode": "guardian_sword",
+          "category": "weapon",
+          "equipSlot": "main_hand",
+          "handRequirement": 1,
+          "stackable": false,
+          "maximumStack": 1,
+          "kind": "equipment",
+          "gemTag": "",
+          "allowedGemTags": [
+            "strength",
+            "critical",
+            "vitality"
+          ],
+          "requiredCharacterLevel": 1,
+          "initialLevel": {
+            "minimum": 1,
+            "maximum": 2
+          },
+          "progression": {
+            "version": "synthetic-curve-v1",
+            "thresholds": [
+              0,
+              10,
+              30,
+              60,
+              100
+            ],
+            "perLevel": [
+              {
+                "stat": "min_damage",
+                "kind": "flat",
+                "amount": 1
+              },
+              {
+                "stat": "max_damage",
+                "kind": "flat",
+                "amount": 1
+              }
+            ]
+          },
+          "baseStats": [
+            {
+              "stat": "min_damage",
+              "kind": "flat",
+              "amount": {
+                "minimum": 8,
+                "maximum": 10
+              }
+            },
+            {
+              "stat": "max_damage",
+              "kind": "flat",
+              "amount": {
+                "minimum": 13,
+                "maximum": 16
+              }
+            }
+          ],
+          "rarities": [
+            {
+              "id": "normal",
+              "weight": 60,
+              "enchantments": {
+                "minimum": 0,
+                "maximum": 0
+              },
+              "sockets": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "maximumLevel": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "allowedEnchantments": []
+            }
+          ],
+          "enchantments": [
+            {
+              "id": "sturdy",
+              "effectKind": "numeric",
+              "stat": "armor",
+              "kind": "flat",
+              "amount": {
+                "minimum": 1,
+                "maximum": 3
+              },
+              "weight": 1,
+              "exclusionGroup": "armor"
+            },
+            {
+              "id": "vital",
+              "effectKind": "numeric",
+              "stat": "max_health",
+              "kind": "flat",
+              "amount": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "weight": 1,
+              "exclusionGroup": "health"
+            }
+          ],
+          "receivesExperience": true,
+          "weaponTiming": {
+            "cycleMs": 1400,
+            "impactMs": 774,
+            "recoveryMs": 626
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "version": "synthetic-guardian_sword-magic",
+      "catalogHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mapKey": "preview",
+      "mapRevision": 1,
+      "bounds": {
+        "minimum": {
+          "x": -20,
+          "y": -2,
+          "z": -20
+        },
+        "maximum": {
+          "x": 20,
+          "y": 5,
+          "z": 20
+        }
+      },
+      "pickupRadius": 2,
+      "verticalTolerance": 0.75,
+      "spawns": [
+        {
+          "key": "guardian",
+          "enemyCode": "fallen_guardian",
+          "anchor": {
+            "x": 0,
+            "y": 0,
+            "z": -5
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "enemyCode": "fallen_guardian",
+          "characterExperience": 25,
+          "equipmentExperience": 10,
+          "dropBasisPoints": 10000,
+          "choices": [
+            {
+              "generationVersion": "synthetic-guardian_sword-magic",
+              "weight": 1
+            }
+          ],
+          "equipmentDistribution": null
+        }
+      ],
+      "generators": [
+        {
+          "schemaVersion": 1,
+          "version": "synthetic-guardian_sword-magic",
+          "definitionId": "ee000000-0000-0000-0000-000000000011",
+          "definitionCode": "guardian_sword",
+          "category": "weapon",
+          "equipSlot": "main_hand",
+          "handRequirement": 1,
+          "stackable": false,
+          "maximumStack": 1,
+          "kind": "equipment",
+          "gemTag": "",
+          "allowedGemTags": [
+            "strength",
+            "critical",
+            "vitality"
+          ],
+          "requiredCharacterLevel": 1,
+          "initialLevel": {
+            "minimum": 1,
+            "maximum": 2
+          },
+          "progression": {
+            "version": "synthetic-curve-v1",
+            "thresholds": [
+              0,
+              10,
+              30,
+              60,
+              100
+            ],
+            "perLevel": [
+              {
+                "stat": "min_damage",
+                "kind": "flat",
+                "amount": 1
+              },
+              {
+                "stat": "max_damage",
+                "kind": "flat",
+                "amount": 1
+              }
+            ]
+          },
+          "baseStats": [
+            {
+              "stat": "min_damage",
+              "kind": "flat",
+              "amount": {
+                "minimum": 8,
+                "maximum": 10
+              }
+            },
+            {
+              "stat": "max_damage",
+              "kind": "flat",
+              "amount": {
+                "minimum": 13,
+                "maximum": 16
+              }
+            }
+          ],
+          "rarities": [
+            {
+              "id": "magic",
+              "weight": 25,
+              "enchantments": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "sockets": {
+                "minimum": 1,
+                "maximum": 2
+              },
+              "maximumLevel": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "allowedEnchantments": [
+                "sturdy",
+                "vital"
+              ]
+            }
+          ],
+          "enchantments": [
+            {
+              "id": "sturdy",
+              "effectKind": "numeric",
+              "stat": "armor",
+              "kind": "flat",
+              "amount": {
+                "minimum": 1,
+                "maximum": 3
+              },
+              "weight": 1,
+              "exclusionGroup": "armor"
+            },
+            {
+              "id": "vital",
+              "effectKind": "numeric",
+              "stat": "max_health",
+              "kind": "flat",
+              "amount": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "weight": 1,
+              "exclusionGroup": "health"
+            }
+          ],
+          "receivesExperience": true,
+          "weaponTiming": {
+            "cycleMs": 1400,
+            "impactMs": 774,
+            "recoveryMs": 626
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "version": "synthetic-guardian_sword-extraordinary",
+      "catalogHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mapKey": "preview",
+      "mapRevision": 1,
+      "bounds": {
+        "minimum": {
+          "x": -20,
+          "y": -2,
+          "z": -20
+        },
+        "maximum": {
+          "x": 20,
+          "y": 5,
+          "z": 20
+        }
+      },
+      "pickupRadius": 2,
+      "verticalTolerance": 0.75,
+      "spawns": [
+        {
+          "key": "guardian",
+          "enemyCode": "fallen_guardian",
+          "anchor": {
+            "x": 0,
+            "y": 0,
+            "z": -5
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "enemyCode": "fallen_guardian",
+          "characterExperience": 25,
+          "equipmentExperience": 10,
+          "dropBasisPoints": 10000,
+          "choices": [
+            {
+              "generationVersion": "synthetic-guardian_sword-extraordinary",
+              "weight": 1
+            }
+          ],
+          "equipmentDistribution": null
+        }
+      ],
+      "generators": [
+        {
+          "schemaVersion": 1,
+          "version": "synthetic-guardian_sword-extraordinary",
+          "definitionId": "ee000000-0000-0000-0000-000000000011",
+          "definitionCode": "guardian_sword",
+          "category": "weapon",
+          "equipSlot": "main_hand",
+          "handRequirement": 1,
+          "stackable": false,
+          "maximumStack": 1,
+          "kind": "equipment",
+          "gemTag": "",
+          "allowedGemTags": [
+            "strength",
+            "critical",
+            "vitality"
+          ],
+          "requiredCharacterLevel": 1,
+          "initialLevel": {
+            "minimum": 1,
+            "maximum": 2
+          },
+          "progression": {
+            "version": "synthetic-curve-v1",
+            "thresholds": [
+              0,
+              10,
+              30,
+              60,
+              100
+            ],
+            "perLevel": [
+              {
+                "stat": "min_damage",
+                "kind": "flat",
+                "amount": 1
+              },
+              {
+                "stat": "max_damage",
+                "kind": "flat",
+                "amount": 1
+              }
+            ]
+          },
+          "baseStats": [
+            {
+              "stat": "min_damage",
+              "kind": "flat",
+              "amount": {
+                "minimum": 8,
+                "maximum": 10
+              }
+            },
+            {
+              "stat": "max_damage",
+              "kind": "flat",
+              "amount": {
+                "minimum": 13,
+                "maximum": 16
+              }
+            }
+          ],
+          "rarities": [
+            {
+              "id": "extraordinary",
+              "weight": 12,
+              "enchantments": {
+                "minimum": 2,
+                "maximum": 2
+              },
+              "sockets": {
+                "minimum": 1,
+                "maximum": 2
+              },
+              "maximumLevel": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "allowedEnchantments": [
+                "sturdy",
+                "vital"
+              ]
+            }
+          ],
+          "enchantments": [
+            {
+              "id": "sturdy",
+              "effectKind": "numeric",
+              "stat": "armor",
+              "kind": "flat",
+              "amount": {
+                "minimum": 1,
+                "maximum": 3
+              },
+              "weight": 1,
+              "exclusionGroup": "armor"
+            },
+            {
+              "id": "vital",
+              "effectKind": "numeric",
+              "stat": "max_health",
+              "kind": "flat",
+              "amount": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "weight": 1,
+              "exclusionGroup": "health"
+            }
+          ],
+          "receivesExperience": true,
+          "weaponTiming": {
+            "cycleMs": 1400,
+            "impactMs": 774,
+            "recoveryMs": 626
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "version": "synthetic-guardian_sword-legendary",
+      "catalogHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mapKey": "preview",
+      "mapRevision": 1,
+      "bounds": {
+        "minimum": {
+          "x": -20,
+          "y": -2,
+          "z": -20
+        },
+        "maximum": {
+          "x": 20,
+          "y": 5,
+          "z": 20
+        }
+      },
+      "pickupRadius": 2,
+      "verticalTolerance": 0.75,
+      "spawns": [
+        {
+          "key": "guardian",
+          "enemyCode": "fallen_guardian",
+          "anchor": {
+            "x": 0,
+            "y": 0,
+            "z": -5
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "enemyCode": "fallen_guardian",
+          "characterExperience": 25,
+          "equipmentExperience": 10,
+          "dropBasisPoints": 10000,
+          "choices": [
+            {
+              "generationVersion": "synthetic-guardian_sword-legendary",
+              "weight": 1
+            }
+          ],
+          "equipmentDistribution": null
+        }
+      ],
+      "generators": [
+        {
+          "schemaVersion": 1,
+          "version": "synthetic-guardian_sword-legendary",
+          "definitionId": "ee000000-0000-0000-0000-000000000011",
+          "definitionCode": "guardian_sword",
+          "category": "weapon",
+          "equipSlot": "main_hand",
+          "handRequirement": 1,
+          "stackable": false,
+          "maximumStack": 1,
+          "kind": "equipment",
+          "gemTag": "",
+          "allowedGemTags": [
+            "strength",
+            "critical",
+            "vitality"
+          ],
+          "requiredCharacterLevel": 1,
+          "initialLevel": {
+            "minimum": 1,
+            "maximum": 2
+          },
+          "progression": {
+            "version": "synthetic-curve-v1",
+            "thresholds": [
+              0,
+              10,
+              30,
+              60,
+              100
+            ],
+            "perLevel": [
+              {
+                "stat": "min_damage",
+                "kind": "flat",
+                "amount": 1
+              },
+              {
+                "stat": "max_damage",
+                "kind": "flat",
+                "amount": 1
+              }
+            ]
+          },
+          "baseStats": [
+            {
+              "stat": "min_damage",
+              "kind": "flat",
+              "amount": {
+                "minimum": 8,
+                "maximum": 10
+              }
+            },
+            {
+              "stat": "max_damage",
+              "kind": "flat",
+              "amount": {
+                "minimum": 13,
+                "maximum": 16
+              }
+            }
+          ],
+          "rarities": [
+            {
+              "id": "legendary",
+              "weight": 3,
+              "enchantments": {
+                "minimum": 2,
+                "maximum": 2
+              },
+              "sockets": {
+                "minimum": 2,
+                "maximum": 2
+              },
+              "maximumLevel": {
+                "minimum": 3,
+                "maximum": 5
+              },
+              "allowedEnchantments": [
+                "sturdy",
+                "vital"
+              ]
+            }
+          ],
+          "enchantments": [
+            {
+              "id": "sturdy",
+              "effectKind": "numeric",
+              "stat": "armor",
+              "kind": "flat",
+              "amount": {
+                "minimum": 1,
+                "maximum": 3
+              },
+              "weight": 1,
+              "exclusionGroup": "armor"
+            },
+            {
+              "id": "vital",
+              "effectKind": "numeric",
+              "stat": "max_health",
+              "kind": "flat",
+              "amount": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "weight": 1,
+              "exclusionGroup": "health"
+            }
+          ],
+          "receivesExperience": true,
+          "weaponTiming": {
+            "cycleMs": 1400,
+            "impactMs": 774,
+            "recoveryMs": 626
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "version": "acceptance-training_battle_axe-normal",
+      "catalogHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mapKey": "preview",
+      "mapRevision": 1,
+      "bounds": {
+        "minimum": {
+          "x": -20,
+          "y": -2,
+          "z": -20
+        },
+        "maximum": {
+          "x": 20,
+          "y": 5,
+          "z": 20
+        }
+      },
+      "pickupRadius": 2,
+      "verticalTolerance": 0.75,
+      "spawns": [
+        {
+          "key": "guardian",
+          "enemyCode": "fallen_guardian",
+          "anchor": {
+            "x": 0,
+            "y": 0,
+            "z": -5
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "enemyCode": "fallen_guardian",
+          "characterExperience": 25,
+          "equipmentExperience": 10,
+          "dropBasisPoints": 10000,
+          "choices": [
+            {
+              "generationVersion": "acceptance-training_battle_axe-normal",
+              "weight": 1
+            }
+          ],
+          "equipmentDistribution": null
+        }
+      ],
+      "generators": [
+        {
+          "schemaVersion": 1,
+          "version": "acceptance-training_battle_axe-normal",
+          "definitionId": "ee000000-0000-0000-0000-000000000012",
+          "definitionCode": "training_battle_axe",
+          "category": "weapon",
+          "equipSlot": "main_hand",
+          "handRequirement": 2,
+          "stackable": false,
+          "maximumStack": 1,
+          "kind": "equipment",
+          "gemTag": "",
+          "allowedGemTags": [
+            "strength",
+            "critical",
+            "vitality"
+          ],
+          "requiredCharacterLevel": 1,
+          "initialLevel": {
+            "minimum": 1,
+            "maximum": 2
+          },
+          "progression": {
+            "version": "synthetic-curve-v1",
+            "thresholds": [
+              0,
+              10,
+              30,
+              60,
+              100
+            ],
+            "perLevel": [
+              {
+                "stat": "min_damage",
+                "kind": "flat",
+                "amount": 1
+              },
+              {
+                "stat": "max_damage",
+                "kind": "flat",
+                "amount": 1
+              }
+            ]
+          },
+          "baseStats": [
+            {
+              "stat": "min_damage",
+              "kind": "flat",
+              "amount": {
+                "minimum": 23,
+                "maximum": 28
+              }
+            },
+            {
+              "stat": "max_damage",
+              "kind": "flat",
+              "amount": {
+                "minimum": 40,
+                "maximum": 43
+              }
+            }
+          ],
+          "rarities": [
+            {
+              "id": "normal",
+              "weight": 60,
+              "enchantments": {
+                "minimum": 0,
+                "maximum": 0
+              },
+              "sockets": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "maximumLevel": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "allowedEnchantments": []
+            }
+          ],
+          "enchantments": [
+            {
+              "id": "sturdy",
+              "effectKind": "numeric",
+              "stat": "armor",
+              "kind": "flat",
+              "amount": {
+                "minimum": 1,
+                "maximum": 3
+              },
+              "weight": 1,
+              "exclusionGroup": "armor"
+            },
+            {
+              "id": "vital",
+              "effectKind": "numeric",
+              "stat": "max_health",
+              "kind": "flat",
+              "amount": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "weight": 1,
+              "exclusionGroup": "health"
+            }
+          ],
+          "receivesExperience": true,
+          "weaponTiming": {
+            "cycleMs": 2000,
+            "impactMs": 1106,
+            "recoveryMs": 894
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "version": "acceptance-training_battle_axe-magic",
+      "catalogHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mapKey": "preview",
+      "mapRevision": 1,
+      "bounds": {
+        "minimum": {
+          "x": -20,
+          "y": -2,
+          "z": -20
+        },
+        "maximum": {
+          "x": 20,
+          "y": 5,
+          "z": 20
+        }
+      },
+      "pickupRadius": 2,
+      "verticalTolerance": 0.75,
+      "spawns": [
+        {
+          "key": "guardian",
+          "enemyCode": "fallen_guardian",
+          "anchor": {
+            "x": 0,
+            "y": 0,
+            "z": -5
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "enemyCode": "fallen_guardian",
+          "characterExperience": 25,
+          "equipmentExperience": 10,
+          "dropBasisPoints": 10000,
+          "choices": [
+            {
+              "generationVersion": "acceptance-training_battle_axe-magic",
+              "weight": 1
+            }
+          ],
+          "equipmentDistribution": null
+        }
+      ],
+      "generators": [
+        {
+          "schemaVersion": 1,
+          "version": "acceptance-training_battle_axe-magic",
+          "definitionId": "ee000000-0000-0000-0000-000000000012",
+          "definitionCode": "training_battle_axe",
+          "category": "weapon",
+          "equipSlot": "main_hand",
+          "handRequirement": 2,
+          "stackable": false,
+          "maximumStack": 1,
+          "kind": "equipment",
+          "gemTag": "",
+          "allowedGemTags": [
+            "strength",
+            "critical",
+            "vitality"
+          ],
+          "requiredCharacterLevel": 1,
+          "initialLevel": {
+            "minimum": 1,
+            "maximum": 2
+          },
+          "progression": {
+            "version": "synthetic-curve-v1",
+            "thresholds": [
+              0,
+              10,
+              30,
+              60,
+              100
+            ],
+            "perLevel": [
+              {
+                "stat": "min_damage",
+                "kind": "flat",
+                "amount": 1
+              },
+              {
+                "stat": "max_damage",
+                "kind": "flat",
+                "amount": 1
+              }
+            ]
+          },
+          "baseStats": [
+            {
+              "stat": "min_damage",
+              "kind": "flat",
+              "amount": {
+                "minimum": 23,
+                "maximum": 28
+              }
+            },
+            {
+              "stat": "max_damage",
+              "kind": "flat",
+              "amount": {
+                "minimum": 40,
+                "maximum": 43
+              }
+            }
+          ],
+          "rarities": [
+            {
+              "id": "magic",
+              "weight": 25,
+              "enchantments": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "sockets": {
+                "minimum": 1,
+                "maximum": 2
+              },
+              "maximumLevel": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "allowedEnchantments": [
+                "sturdy",
+                "vital"
+              ]
+            }
+          ],
+          "enchantments": [
+            {
+              "id": "sturdy",
+              "effectKind": "numeric",
+              "stat": "armor",
+              "kind": "flat",
+              "amount": {
+                "minimum": 1,
+                "maximum": 3
+              },
+              "weight": 1,
+              "exclusionGroup": "armor"
+            },
+            {
+              "id": "vital",
+              "effectKind": "numeric",
+              "stat": "max_health",
+              "kind": "flat",
+              "amount": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "weight": 1,
+              "exclusionGroup": "health"
+            }
+          ],
+          "receivesExperience": true,
+          "weaponTiming": {
+            "cycleMs": 2000,
+            "impactMs": 1106,
+            "recoveryMs": 894
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "version": "acceptance-training_battle_axe-extraordinary",
+      "catalogHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mapKey": "preview",
+      "mapRevision": 1,
+      "bounds": {
+        "minimum": {
+          "x": -20,
+          "y": -2,
+          "z": -20
+        },
+        "maximum": {
+          "x": 20,
+          "y": 5,
+          "z": 20
+        }
+      },
+      "pickupRadius": 2,
+      "verticalTolerance": 0.75,
+      "spawns": [
+        {
+          "key": "guardian",
+          "enemyCode": "fallen_guardian",
+          "anchor": {
+            "x": 0,
+            "y": 0,
+            "z": -5
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "enemyCode": "fallen_guardian",
+          "characterExperience": 25,
+          "equipmentExperience": 10,
+          "dropBasisPoints": 10000,
+          "choices": [
+            {
+              "generationVersion": "acceptance-training_battle_axe-extraordinary",
+              "weight": 1
+            }
+          ],
+          "equipmentDistribution": null
+        }
+      ],
+      "generators": [
+        {
+          "schemaVersion": 1,
+          "version": "acceptance-training_battle_axe-extraordinary",
+          "definitionId": "ee000000-0000-0000-0000-000000000012",
+          "definitionCode": "training_battle_axe",
+          "category": "weapon",
+          "equipSlot": "main_hand",
+          "handRequirement": 2,
+          "stackable": false,
+          "maximumStack": 1,
+          "kind": "equipment",
+          "gemTag": "",
+          "allowedGemTags": [
+            "strength",
+            "critical",
+            "vitality"
+          ],
+          "requiredCharacterLevel": 1,
+          "initialLevel": {
+            "minimum": 1,
+            "maximum": 2
+          },
+          "progression": {
+            "version": "synthetic-curve-v1",
+            "thresholds": [
+              0,
+              10,
+              30,
+              60,
+              100
+            ],
+            "perLevel": [
+              {
+                "stat": "min_damage",
+                "kind": "flat",
+                "amount": 1
+              },
+              {
+                "stat": "max_damage",
+                "kind": "flat",
+                "amount": 1
+              }
+            ]
+          },
+          "baseStats": [
+            {
+              "stat": "min_damage",
+              "kind": "flat",
+              "amount": {
+                "minimum": 23,
+                "maximum": 28
+              }
+            },
+            {
+              "stat": "max_damage",
+              "kind": "flat",
+              "amount": {
+                "minimum": 40,
+                "maximum": 43
+              }
+            }
+          ],
+          "rarities": [
+            {
+              "id": "extraordinary",
+              "weight": 12,
+              "enchantments": {
+                "minimum": 2,
+                "maximum": 2
+              },
+              "sockets": {
+                "minimum": 1,
+                "maximum": 2
+              },
+              "maximumLevel": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "allowedEnchantments": [
+                "sturdy",
+                "vital"
+              ]
+            }
+          ],
+          "enchantments": [
+            {
+              "id": "sturdy",
+              "effectKind": "numeric",
+              "stat": "armor",
+              "kind": "flat",
+              "amount": {
+                "minimum": 1,
+                "maximum": 3
+              },
+              "weight": 1,
+              "exclusionGroup": "armor"
+            },
+            {
+              "id": "vital",
+              "effectKind": "numeric",
+              "stat": "max_health",
+              "kind": "flat",
+              "amount": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "weight": 1,
+              "exclusionGroup": "health"
+            }
+          ],
+          "receivesExperience": true,
+          "weaponTiming": {
+            "cycleMs": 2000,
+            "impactMs": 1106,
+            "recoveryMs": 894
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "version": "acceptance-training_battle_axe-legendary",
+      "catalogHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mapKey": "preview",
+      "mapRevision": 1,
+      "bounds": {
+        "minimum": {
+          "x": -20,
+          "y": -2,
+          "z": -20
+        },
+        "maximum": {
+          "x": 20,
+          "y": 5,
+          "z": 20
+        }
+      },
+      "pickupRadius": 2,
+      "verticalTolerance": 0.75,
+      "spawns": [
+        {
+          "key": "guardian",
+          "enemyCode": "fallen_guardian",
+          "anchor": {
+            "x": 0,
+            "y": 0,
+            "z": -5
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "enemyCode": "fallen_guardian",
+          "characterExperience": 25,
+          "equipmentExperience": 10,
+          "dropBasisPoints": 10000,
+          "choices": [
+            {
+              "generationVersion": "acceptance-training_battle_axe-legendary",
+              "weight": 1
+            }
+          ],
+          "equipmentDistribution": null
+        }
+      ],
+      "generators": [
+        {
+          "schemaVersion": 1,
+          "version": "acceptance-training_battle_axe-legendary",
+          "definitionId": "ee000000-0000-0000-0000-000000000012",
+          "definitionCode": "training_battle_axe",
+          "category": "weapon",
+          "equipSlot": "main_hand",
+          "handRequirement": 2,
+          "stackable": false,
+          "maximumStack": 1,
+          "kind": "equipment",
+          "gemTag": "",
+          "allowedGemTags": [
+            "strength",
+            "critical",
+            "vitality"
+          ],
+          "requiredCharacterLevel": 1,
+          "initialLevel": {
+            "minimum": 1,
+            "maximum": 2
+          },
+          "progression": {
+            "version": "synthetic-curve-v1",
+            "thresholds": [
+              0,
+              10,
+              30,
+              60,
+              100
+            ],
+            "perLevel": [
+              {
+                "stat": "min_damage",
+                "kind": "flat",
+                "amount": 1
+              },
+              {
+                "stat": "max_damage",
+                "kind": "flat",
+                "amount": 1
+              }
+            ]
+          },
+          "baseStats": [
+            {
+              "stat": "min_damage",
+              "kind": "flat",
+              "amount": {
+                "minimum": 23,
+                "maximum": 28
+              }
+            },
+            {
+              "stat": "max_damage",
+              "kind": "flat",
+              "amount": {
+                "minimum": 40,
+                "maximum": 43
+              }
+            }
+          ],
+          "rarities": [
+            {
+              "id": "legendary",
+              "weight": 3,
+              "enchantments": {
+                "minimum": 2,
+                "maximum": 2
+              },
+              "sockets": {
+                "minimum": 2,
+                "maximum": 2
+              },
+              "maximumLevel": {
+                "minimum": 3,
+                "maximum": 5
+              },
+              "allowedEnchantments": [
+                "sturdy",
+                "vital"
+              ]
+            }
+          ],
+          "enchantments": [
+            {
+              "id": "sturdy",
+              "effectKind": "numeric",
+              "stat": "armor",
+              "kind": "flat",
+              "amount": {
+                "minimum": 1,
+                "maximum": 3
+              },
+              "weight": 1,
+              "exclusionGroup": "armor"
+            },
+            {
+              "id": "vital",
+              "effectKind": "numeric",
+              "stat": "max_health",
+              "kind": "flat",
+              "amount": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "weight": 1,
+              "exclusionGroup": "health"
+            }
+          ],
+          "receivesExperience": true,
+          "weaponTiming": {
+            "cycleMs": 2000,
+            "impactMs": 1106,
+            "recoveryMs": 894
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "version": "acceptance-shield-normal",
+      "catalogHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mapKey": "preview",
+      "mapRevision": 1,
+      "bounds": {
+        "minimum": {
+          "x": -20,
+          "y": -2,
+          "z": -20
+        },
+        "maximum": {
+          "x": 20,
+          "y": 5,
+          "z": 20
+        }
+      },
+      "pickupRadius": 2,
+      "verticalTolerance": 0.75,
+      "spawns": [
+        {
+          "key": "guardian",
+          "enemyCode": "fallen_guardian",
+          "anchor": {
+            "x": 0,
+            "y": 0,
+            "z": -5
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "enemyCode": "fallen_guardian",
+          "characterExperience": 25,
+          "equipmentExperience": 10,
+          "dropBasisPoints": 10000,
+          "choices": [
+            {
+              "generationVersion": "acceptance-shield-normal",
+              "weight": 1
+            }
+          ],
+          "equipmentDistribution": null
+        }
+      ],
+      "generators": [
+        {
+          "schemaVersion": 1,
+          "version": "acceptance-shield-normal",
+          "definitionId": "ee000000-0000-0000-0000-000000000013",
+          "definitionCode": "test_shield",
+          "category": "armor",
+          "equipSlot": "off_hand",
+          "handRequirement": null,
+          "stackable": false,
+          "maximumStack": 1,
+          "kind": "equipment",
+          "gemTag": "",
+          "allowedGemTags": [
+            "strength",
+            "critical",
+            "vitality"
+          ],
+          "requiredCharacterLevel": 1,
+          "initialLevel": {
+            "minimum": 1,
+            "maximum": 2
+          },
+          "progression": {
+            "version": "synthetic-curve-v1",
+            "thresholds": [
+              0,
+              10,
+              30,
+              60,
+              100
+            ],
+            "perLevel": [
+              {
+                "stat": "armor",
+                "kind": "flat",
+                "amount": 1
+              }
+            ]
+          },
+          "baseStats": [
+            {
+              "stat": "armor",
+              "kind": "flat",
+              "amount": {
+                "minimum": 15,
+                "maximum": 20
+              }
+            }
+          ],
+          "rarities": [
+            {
+              "id": "normal",
+              "weight": 60,
+              "enchantments": {
+                "minimum": 0,
+                "maximum": 0
+              },
+              "sockets": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "maximumLevel": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "allowedEnchantments": []
+            }
+          ],
+          "enchantments": [
+            {
+              "id": "sturdy",
+              "effectKind": "numeric",
+              "stat": "armor",
+              "kind": "flat",
+              "amount": {
+                "minimum": 1,
+                "maximum": 3
+              },
+              "weight": 1,
+              "exclusionGroup": "armor"
+            },
+            {
+              "id": "vital",
+              "effectKind": "numeric",
+              "stat": "max_health",
+              "kind": "flat",
+              "amount": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "weight": 1,
+              "exclusionGroup": "health"
+            }
+          ],
+          "receivesExperience": true,
+          "weaponTiming": null
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "version": "acceptance-shield-magic",
+      "catalogHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mapKey": "preview",
+      "mapRevision": 1,
+      "bounds": {
+        "minimum": {
+          "x": -20,
+          "y": -2,
+          "z": -20
+        },
+        "maximum": {
+          "x": 20,
+          "y": 5,
+          "z": 20
+        }
+      },
+      "pickupRadius": 2,
+      "verticalTolerance": 0.75,
+      "spawns": [
+        {
+          "key": "guardian",
+          "enemyCode": "fallen_guardian",
+          "anchor": {
+            "x": 0,
+            "y": 0,
+            "z": -5
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "enemyCode": "fallen_guardian",
+          "characterExperience": 25,
+          "equipmentExperience": 10,
+          "dropBasisPoints": 10000,
+          "choices": [
+            {
+              "generationVersion": "acceptance-shield-magic",
+              "weight": 1
+            }
+          ],
+          "equipmentDistribution": null
+        }
+      ],
+      "generators": [
+        {
+          "schemaVersion": 1,
+          "version": "acceptance-shield-magic",
+          "definitionId": "ee000000-0000-0000-0000-000000000013",
+          "definitionCode": "test_shield",
+          "category": "armor",
+          "equipSlot": "off_hand",
+          "handRequirement": null,
+          "stackable": false,
+          "maximumStack": 1,
+          "kind": "equipment",
+          "gemTag": "",
+          "allowedGemTags": [
+            "strength",
+            "critical",
+            "vitality"
+          ],
+          "requiredCharacterLevel": 1,
+          "initialLevel": {
+            "minimum": 1,
+            "maximum": 2
+          },
+          "progression": {
+            "version": "synthetic-curve-v1",
+            "thresholds": [
+              0,
+              10,
+              30,
+              60,
+              100
+            ],
+            "perLevel": [
+              {
+                "stat": "armor",
+                "kind": "flat",
+                "amount": 1
+              }
+            ]
+          },
+          "baseStats": [
+            {
+              "stat": "armor",
+              "kind": "flat",
+              "amount": {
+                "minimum": 15,
+                "maximum": 20
+              }
+            }
+          ],
+          "rarities": [
+            {
+              "id": "magic",
+              "weight": 25,
+              "enchantments": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "sockets": {
+                "minimum": 1,
+                "maximum": 2
+              },
+              "maximumLevel": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "allowedEnchantments": [
+                "sturdy",
+                "vital"
+              ]
+            }
+          ],
+          "enchantments": [
+            {
+              "id": "sturdy",
+              "effectKind": "numeric",
+              "stat": "armor",
+              "kind": "flat",
+              "amount": {
+                "minimum": 1,
+                "maximum": 3
+              },
+              "weight": 1,
+              "exclusionGroup": "armor"
+            },
+            {
+              "id": "vital",
+              "effectKind": "numeric",
+              "stat": "max_health",
+              "kind": "flat",
+              "amount": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "weight": 1,
+              "exclusionGroup": "health"
+            }
+          ],
+          "receivesExperience": true,
+          "weaponTiming": null
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "version": "acceptance-shield-extraordinary",
+      "catalogHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mapKey": "preview",
+      "mapRevision": 1,
+      "bounds": {
+        "minimum": {
+          "x": -20,
+          "y": -2,
+          "z": -20
+        },
+        "maximum": {
+          "x": 20,
+          "y": 5,
+          "z": 20
+        }
+      },
+      "pickupRadius": 2,
+      "verticalTolerance": 0.75,
+      "spawns": [
+        {
+          "key": "guardian",
+          "enemyCode": "fallen_guardian",
+          "anchor": {
+            "x": 0,
+            "y": 0,
+            "z": -5
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "enemyCode": "fallen_guardian",
+          "characterExperience": 25,
+          "equipmentExperience": 10,
+          "dropBasisPoints": 10000,
+          "choices": [
+            {
+              "generationVersion": "acceptance-shield-extraordinary",
+              "weight": 1
+            }
+          ],
+          "equipmentDistribution": null
+        }
+      ],
+      "generators": [
+        {
+          "schemaVersion": 1,
+          "version": "acceptance-shield-extraordinary",
+          "definitionId": "ee000000-0000-0000-0000-000000000013",
+          "definitionCode": "test_shield",
+          "category": "armor",
+          "equipSlot": "off_hand",
+          "handRequirement": null,
+          "stackable": false,
+          "maximumStack": 1,
+          "kind": "equipment",
+          "gemTag": "",
+          "allowedGemTags": [
+            "strength",
+            "critical",
+            "vitality"
+          ],
+          "requiredCharacterLevel": 1,
+          "initialLevel": {
+            "minimum": 1,
+            "maximum": 2
+          },
+          "progression": {
+            "version": "synthetic-curve-v1",
+            "thresholds": [
+              0,
+              10,
+              30,
+              60,
+              100
+            ],
+            "perLevel": [
+              {
+                "stat": "armor",
+                "kind": "flat",
+                "amount": 1
+              }
+            ]
+          },
+          "baseStats": [
+            {
+              "stat": "armor",
+              "kind": "flat",
+              "amount": {
+                "minimum": 15,
+                "maximum": 20
+              }
+            }
+          ],
+          "rarities": [
+            {
+              "id": "extraordinary",
+              "weight": 12,
+              "enchantments": {
+                "minimum": 2,
+                "maximum": 2
+              },
+              "sockets": {
+                "minimum": 1,
+                "maximum": 2
+              },
+              "maximumLevel": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "allowedEnchantments": [
+                "sturdy",
+                "vital"
+              ]
+            }
+          ],
+          "enchantments": [
+            {
+              "id": "sturdy",
+              "effectKind": "numeric",
+              "stat": "armor",
+              "kind": "flat",
+              "amount": {
+                "minimum": 1,
+                "maximum": 3
+              },
+              "weight": 1,
+              "exclusionGroup": "armor"
+            },
+            {
+              "id": "vital",
+              "effectKind": "numeric",
+              "stat": "max_health",
+              "kind": "flat",
+              "amount": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "weight": 1,
+              "exclusionGroup": "health"
+            }
+          ],
+          "receivesExperience": true,
+          "weaponTiming": null
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "version": "acceptance-shield-legendary",
+      "catalogHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mapKey": "preview",
+      "mapRevision": 1,
+      "bounds": {
+        "minimum": {
+          "x": -20,
+          "y": -2,
+          "z": -20
+        },
+        "maximum": {
+          "x": 20,
+          "y": 5,
+          "z": 20
+        }
+      },
+      "pickupRadius": 2,
+      "verticalTolerance": 0.75,
+      "spawns": [
+        {
+          "key": "guardian",
+          "enemyCode": "fallen_guardian",
+          "anchor": {
+            "x": 0,
+            "y": 0,
+            "z": -5
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "enemyCode": "fallen_guardian",
+          "characterExperience": 25,
+          "equipmentExperience": 10,
+          "dropBasisPoints": 10000,
+          "choices": [
+            {
+              "generationVersion": "acceptance-shield-legendary",
+              "weight": 1
+            }
+          ],
+          "equipmentDistribution": null
+        }
+      ],
+      "generators": [
+        {
+          "schemaVersion": 1,
+          "version": "acceptance-shield-legendary",
+          "definitionId": "ee000000-0000-0000-0000-000000000013",
+          "definitionCode": "test_shield",
+          "category": "armor",
+          "equipSlot": "off_hand",
+          "handRequirement": null,
+          "stackable": false,
+          "maximumStack": 1,
+          "kind": "equipment",
+          "gemTag": "",
+          "allowedGemTags": [
+            "strength",
+            "critical",
+            "vitality"
+          ],
+          "requiredCharacterLevel": 1,
+          "initialLevel": {
+            "minimum": 1,
+            "maximum": 2
+          },
+          "progression": {
+            "version": "synthetic-curve-v1",
+            "thresholds": [
+              0,
+              10,
+              30,
+              60,
+              100
+            ],
+            "perLevel": [
+              {
+                "stat": "armor",
+                "kind": "flat",
+                "amount": 1
+              }
+            ]
+          },
+          "baseStats": [
+            {
+              "stat": "armor",
+              "kind": "flat",
+              "amount": {
+                "minimum": 15,
+                "maximum": 20
+              }
+            }
+          ],
+          "rarities": [
+            {
+              "id": "legendary",
+              "weight": 3,
+              "enchantments": {
+                "minimum": 2,
+                "maximum": 2
+              },
+              "sockets": {
+                "minimum": 2,
+                "maximum": 2
+              },
+              "maximumLevel": {
+                "minimum": 3,
+                "maximum": 5
+              },
+              "allowedEnchantments": [
+                "sturdy",
+                "vital"
+              ]
+            }
+          ],
+          "enchantments": [
+            {
+              "id": "sturdy",
+              "effectKind": "numeric",
+              "stat": "armor",
+              "kind": "flat",
+              "amount": {
+                "minimum": 1,
+                "maximum": 3
+              },
+              "weight": 1,
+              "exclusionGroup": "armor"
+            },
+            {
+              "id": "vital",
+              "effectKind": "numeric",
+              "stat": "max_health",
+              "kind": "flat",
+              "amount": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "weight": 1,
+              "exclusionGroup": "health"
+            }
+          ],
+          "receivesExperience": true,
+          "weaponTiming": null
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "version": "acceptance-chest-normal",
+      "catalogHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mapKey": "preview",
+      "mapRevision": 1,
+      "bounds": {
+        "minimum": {
+          "x": -20,
+          "y": -2,
+          "z": -20
+        },
+        "maximum": {
+          "x": 20,
+          "y": 5,
+          "z": 20
+        }
+      },
+      "pickupRadius": 2,
+      "verticalTolerance": 0.75,
+      "spawns": [
+        {
+          "key": "guardian",
+          "enemyCode": "fallen_guardian",
+          "anchor": {
+            "x": 0,
+            "y": 0,
+            "z": -5
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "enemyCode": "fallen_guardian",
+          "characterExperience": 25,
+          "equipmentExperience": 10,
+          "dropBasisPoints": 10000,
+          "choices": [
+            {
+              "generationVersion": "acceptance-chest-normal",
+              "weight": 1
+            }
+          ],
+          "equipmentDistribution": null
+        }
+      ],
+      "generators": [
+        {
+          "schemaVersion": 1,
+          "version": "acceptance-chest-normal",
+          "definitionId": "ee000000-0000-0000-0000-000000000031",
+          "definitionCode": "acceptance_chest",
+          "category": "armor",
+          "equipSlot": "chest",
+          "handRequirement": null,
+          "stackable": false,
+          "maximumStack": 1,
+          "kind": "equipment",
+          "gemTag": "",
+          "allowedGemTags": [
+            "strength",
+            "critical",
+            "vitality"
+          ],
+          "requiredCharacterLevel": 1,
+          "initialLevel": {
+            "minimum": 1,
+            "maximum": 2
+          },
+          "progression": {
+            "version": "synthetic-curve-v1",
+            "thresholds": [
+              0,
+              10,
+              30,
+              60,
+              100
+            ],
+            "perLevel": [
+              {
+                "stat": "armor",
+                "kind": "flat",
+                "amount": 1
+              }
+            ]
+          },
+          "baseStats": [
+            {
+              "stat": "armor",
+              "kind": "flat",
+              "amount": {
+                "minimum": 8,
+                "maximum": 12
+              }
+            }
+          ],
+          "rarities": [
+            {
+              "id": "normal",
+              "weight": 60,
+              "enchantments": {
+                "minimum": 0,
+                "maximum": 0
+              },
+              "sockets": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "maximumLevel": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "allowedEnchantments": []
+            }
+          ],
+          "enchantments": [
+            {
+              "id": "sturdy",
+              "effectKind": "numeric",
+              "stat": "armor",
+              "kind": "flat",
+              "amount": {
+                "minimum": 1,
+                "maximum": 3
+              },
+              "weight": 1,
+              "exclusionGroup": "armor"
+            },
+            {
+              "id": "vital",
+              "effectKind": "numeric",
+              "stat": "max_health",
+              "kind": "flat",
+              "amount": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "weight": 1,
+              "exclusionGroup": "health"
+            }
+          ],
+          "receivesExperience": true,
+          "weaponTiming": null
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "version": "acceptance-chest-magic",
+      "catalogHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mapKey": "preview",
+      "mapRevision": 1,
+      "bounds": {
+        "minimum": {
+          "x": -20,
+          "y": -2,
+          "z": -20
+        },
+        "maximum": {
+          "x": 20,
+          "y": 5,
+          "z": 20
+        }
+      },
+      "pickupRadius": 2,
+      "verticalTolerance": 0.75,
+      "spawns": [
+        {
+          "key": "guardian",
+          "enemyCode": "fallen_guardian",
+          "anchor": {
+            "x": 0,
+            "y": 0,
+            "z": -5
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "enemyCode": "fallen_guardian",
+          "characterExperience": 25,
+          "equipmentExperience": 10,
+          "dropBasisPoints": 10000,
+          "choices": [
+            {
+              "generationVersion": "acceptance-chest-magic",
+              "weight": 1
+            }
+          ],
+          "equipmentDistribution": null
+        }
+      ],
+      "generators": [
+        {
+          "schemaVersion": 1,
+          "version": "acceptance-chest-magic",
+          "definitionId": "ee000000-0000-0000-0000-000000000031",
+          "definitionCode": "acceptance_chest",
+          "category": "armor",
+          "equipSlot": "chest",
+          "handRequirement": null,
+          "stackable": false,
+          "maximumStack": 1,
+          "kind": "equipment",
+          "gemTag": "",
+          "allowedGemTags": [
+            "strength",
+            "critical",
+            "vitality"
+          ],
+          "requiredCharacterLevel": 1,
+          "initialLevel": {
+            "minimum": 1,
+            "maximum": 2
+          },
+          "progression": {
+            "version": "synthetic-curve-v1",
+            "thresholds": [
+              0,
+              10,
+              30,
+              60,
+              100
+            ],
+            "perLevel": [
+              {
+                "stat": "armor",
+                "kind": "flat",
+                "amount": 1
+              }
+            ]
+          },
+          "baseStats": [
+            {
+              "stat": "armor",
+              "kind": "flat",
+              "amount": {
+                "minimum": 8,
+                "maximum": 12
+              }
+            }
+          ],
+          "rarities": [
+            {
+              "id": "magic",
+              "weight": 25,
+              "enchantments": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "sockets": {
+                "minimum": 1,
+                "maximum": 2
+              },
+              "maximumLevel": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "allowedEnchantments": [
+                "sturdy",
+                "vital"
+              ]
+            }
+          ],
+          "enchantments": [
+            {
+              "id": "sturdy",
+              "effectKind": "numeric",
+              "stat": "armor",
+              "kind": "flat",
+              "amount": {
+                "minimum": 1,
+                "maximum": 3
+              },
+              "weight": 1,
+              "exclusionGroup": "armor"
+            },
+            {
+              "id": "vital",
+              "effectKind": "numeric",
+              "stat": "max_health",
+              "kind": "flat",
+              "amount": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "weight": 1,
+              "exclusionGroup": "health"
+            }
+          ],
+          "receivesExperience": true,
+          "weaponTiming": null
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "version": "acceptance-chest-extraordinary",
+      "catalogHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mapKey": "preview",
+      "mapRevision": 1,
+      "bounds": {
+        "minimum": {
+          "x": -20,
+          "y": -2,
+          "z": -20
+        },
+        "maximum": {
+          "x": 20,
+          "y": 5,
+          "z": 20
+        }
+      },
+      "pickupRadius": 2,
+      "verticalTolerance": 0.75,
+      "spawns": [
+        {
+          "key": "guardian",
+          "enemyCode": "fallen_guardian",
+          "anchor": {
+            "x": 0,
+            "y": 0,
+            "z": -5
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "enemyCode": "fallen_guardian",
+          "characterExperience": 25,
+          "equipmentExperience": 10,
+          "dropBasisPoints": 10000,
+          "choices": [
+            {
+              "generationVersion": "acceptance-chest-extraordinary",
+              "weight": 1
+            }
+          ],
+          "equipmentDistribution": null
+        }
+      ],
+      "generators": [
+        {
+          "schemaVersion": 1,
+          "version": "acceptance-chest-extraordinary",
+          "definitionId": "ee000000-0000-0000-0000-000000000031",
+          "definitionCode": "acceptance_chest",
+          "category": "armor",
+          "equipSlot": "chest",
+          "handRequirement": null,
+          "stackable": false,
+          "maximumStack": 1,
+          "kind": "equipment",
+          "gemTag": "",
+          "allowedGemTags": [
+            "strength",
+            "critical",
+            "vitality"
+          ],
+          "requiredCharacterLevel": 1,
+          "initialLevel": {
+            "minimum": 1,
+            "maximum": 2
+          },
+          "progression": {
+            "version": "synthetic-curve-v1",
+            "thresholds": [
+              0,
+              10,
+              30,
+              60,
+              100
+            ],
+            "perLevel": [
+              {
+                "stat": "armor",
+                "kind": "flat",
+                "amount": 1
+              }
+            ]
+          },
+          "baseStats": [
+            {
+              "stat": "armor",
+              "kind": "flat",
+              "amount": {
+                "minimum": 8,
+                "maximum": 12
+              }
+            }
+          ],
+          "rarities": [
+            {
+              "id": "extraordinary",
+              "weight": 12,
+              "enchantments": {
+                "minimum": 2,
+                "maximum": 2
+              },
+              "sockets": {
+                "minimum": 1,
+                "maximum": 2
+              },
+              "maximumLevel": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "allowedEnchantments": [
+                "sturdy",
+                "vital"
+              ]
+            }
+          ],
+          "enchantments": [
+            {
+              "id": "sturdy",
+              "effectKind": "numeric",
+              "stat": "armor",
+              "kind": "flat",
+              "amount": {
+                "minimum": 1,
+                "maximum": 3
+              },
+              "weight": 1,
+              "exclusionGroup": "armor"
+            },
+            {
+              "id": "vital",
+              "effectKind": "numeric",
+              "stat": "max_health",
+              "kind": "flat",
+              "amount": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "weight": 1,
+              "exclusionGroup": "health"
+            }
+          ],
+          "receivesExperience": true,
+          "weaponTiming": null
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "version": "acceptance-chest-legendary",
+      "catalogHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mapKey": "preview",
+      "mapRevision": 1,
+      "bounds": {
+        "minimum": {
+          "x": -20,
+          "y": -2,
+          "z": -20
+        },
+        "maximum": {
+          "x": 20,
+          "y": 5,
+          "z": 20
+        }
+      },
+      "pickupRadius": 2,
+      "verticalTolerance": 0.75,
+      "spawns": [
+        {
+          "key": "guardian",
+          "enemyCode": "fallen_guardian",
+          "anchor": {
+            "x": 0,
+            "y": 0,
+            "z": -5
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "enemyCode": "fallen_guardian",
+          "characterExperience": 25,
+          "equipmentExperience": 10,
+          "dropBasisPoints": 10000,
+          "choices": [
+            {
+              "generationVersion": "acceptance-chest-legendary",
+              "weight": 1
+            }
+          ],
+          "equipmentDistribution": null
+        }
+      ],
+      "generators": [
+        {
+          "schemaVersion": 1,
+          "version": "acceptance-chest-legendary",
+          "definitionId": "ee000000-0000-0000-0000-000000000031",
+          "definitionCode": "acceptance_chest",
+          "category": "armor",
+          "equipSlot": "chest",
+          "handRequirement": null,
+          "stackable": false,
+          "maximumStack": 1,
+          "kind": "equipment",
+          "gemTag": "",
+          "allowedGemTags": [
+            "strength",
+            "critical",
+            "vitality"
+          ],
+          "requiredCharacterLevel": 1,
+          "initialLevel": {
+            "minimum": 1,
+            "maximum": 2
+          },
+          "progression": {
+            "version": "synthetic-curve-v1",
+            "thresholds": [
+              0,
+              10,
+              30,
+              60,
+              100
+            ],
+            "perLevel": [
+              {
+                "stat": "armor",
+                "kind": "flat",
+                "amount": 1
+              }
+            ]
+          },
+          "baseStats": [
+            {
+              "stat": "armor",
+              "kind": "flat",
+              "amount": {
+                "minimum": 8,
+                "maximum": 12
+              }
+            }
+          ],
+          "rarities": [
+            {
+              "id": "legendary",
+              "weight": 3,
+              "enchantments": {
+                "minimum": 2,
+                "maximum": 2
+              },
+              "sockets": {
+                "minimum": 2,
+                "maximum": 2
+              },
+              "maximumLevel": {
+                "minimum": 3,
+                "maximum": 5
+              },
+              "allowedEnchantments": [
+                "sturdy",
+                "vital"
+              ]
+            }
+          ],
+          "enchantments": [
+            {
+              "id": "sturdy",
+              "effectKind": "numeric",
+              "stat": "armor",
+              "kind": "flat",
+              "amount": {
+                "minimum": 1,
+                "maximum": 3
+              },
+              "weight": 1,
+              "exclusionGroup": "armor"
+            },
+            {
+              "id": "vital",
+              "effectKind": "numeric",
+              "stat": "max_health",
+              "kind": "flat",
+              "amount": {
+                "minimum": 2,
+                "maximum": 5
+              },
+              "weight": 1,
+              "exclusionGroup": "health"
+            }
+          ],
+          "receivesExperience": true,
+          "weaponTiming": null
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "version": "acceptance-gem-strength-normal",
+      "catalogHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mapKey": "preview",
+      "mapRevision": 1,
+      "bounds": {
+        "minimum": {
+          "x": -20,
+          "y": -2,
+          "z": -20
+        },
+        "maximum": {
+          "x": 20,
+          "y": 5,
+          "z": 20
+        }
+      },
+      "pickupRadius": 2,
+      "verticalTolerance": 0.75,
+      "spawns": [
+        {
+          "key": "guardian",
+          "enemyCode": "fallen_guardian",
+          "anchor": {
+            "x": 0,
+            "y": 0,
+            "z": -5
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "enemyCode": "fallen_guardian",
+          "characterExperience": 25,
+          "equipmentExperience": 10,
+          "dropBasisPoints": 10000,
+          "choices": [
+            {
+              "generationVersion": "acceptance-gem-strength-normal",
+              "weight": 1
+            }
+          ],
+          "equipmentDistribution": null
+        }
+      ],
+      "generators": [
+        {
+          "schemaVersion": 1,
+          "version": "acceptance-gem-strength-normal",
+          "definitionId": "ee000000-0000-0000-0000-000000000041",
+          "definitionCode": "acceptance_gem_strength",
+          "category": "consumable",
+          "equipSlot": null,
+          "handRequirement": null,
+          "stackable": false,
+          "maximumStack": 1,
+          "kind": "gem",
+          "gemTag": "strength",
+          "allowedGemTags": [],
+          "requiredCharacterLevel": 1,
+          "initialLevel": {
+            "minimum": 1,
+            "maximum": 1
+          },
+          "progression": {
+            "version": "acceptance-gem-static-v1",
+            "thresholds": [
+              0
+            ],
+            "perLevel": []
+          },
+          "baseStats": [
+            {
+              "stat": "strength",
+              "kind": "flat",
+              "amount": {
+                "minimum": 1,
+                "maximum": 3
+              }
+            }
+          ],
+          "rarities": [
+            {
+              "id": "normal",
+              "weight": 1,
+              "enchantments": {
+                "minimum": 0,
+                "maximum": 0
+              },
+              "sockets": {
+                "minimum": 0,
+                "maximum": 0
+              },
+              "maximumLevel": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "allowedEnchantments": []
+            }
+          ],
+          "enchantments": [],
+          "receivesExperience": false,
+          "weaponTiming": null
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "version": "acceptance-gem-critical-normal",
+      "catalogHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mapKey": "preview",
+      "mapRevision": 1,
+      "bounds": {
+        "minimum": {
+          "x": -20,
+          "y": -2,
+          "z": -20
+        },
+        "maximum": {
+          "x": 20,
+          "y": 5,
+          "z": 20
+        }
+      },
+      "pickupRadius": 2,
+      "verticalTolerance": 0.75,
+      "spawns": [
+        {
+          "key": "guardian",
+          "enemyCode": "fallen_guardian",
+          "anchor": {
+            "x": 0,
+            "y": 0,
+            "z": -5
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "enemyCode": "fallen_guardian",
+          "characterExperience": 25,
+          "equipmentExperience": 10,
+          "dropBasisPoints": 10000,
+          "choices": [
+            {
+              "generationVersion": "acceptance-gem-critical-normal",
+              "weight": 1
+            }
+          ],
+          "equipmentDistribution": null
+        }
+      ],
+      "generators": [
+        {
+          "schemaVersion": 1,
+          "version": "acceptance-gem-critical-normal",
+          "definitionId": "ee000000-0000-0000-0000-000000000042",
+          "definitionCode": "acceptance_gem_critical",
+          "category": "consumable",
+          "equipSlot": null,
+          "handRequirement": null,
+          "stackable": false,
+          "maximumStack": 1,
+          "kind": "gem",
+          "gemTag": "critical",
+          "allowedGemTags": [],
+          "requiredCharacterLevel": 1,
+          "initialLevel": {
+            "minimum": 1,
+            "maximum": 1
+          },
+          "progression": {
+            "version": "acceptance-gem-static-v1",
+            "thresholds": [
+              0
+            ],
+            "perLevel": []
+          },
+          "baseStats": [
+            {
+              "stat": "critical_chance",
+              "kind": "flat",
+              "amount": {
+                "minimum": 1,
+                "maximum": 2
+              }
+            }
+          ],
+          "rarities": [
+            {
+              "id": "normal",
+              "weight": 1,
+              "enchantments": {
+                "minimum": 0,
+                "maximum": 0
+              },
+              "sockets": {
+                "minimum": 0,
+                "maximum": 0
+              },
+              "maximumLevel": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "allowedEnchantments": []
+            }
+          ],
+          "enchantments": [],
+          "receivesExperience": false,
+          "weaponTiming": null
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "version": "acceptance-gem-vitality-normal",
+      "catalogHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mapKey": "preview",
+      "mapRevision": 1,
+      "bounds": {
+        "minimum": {
+          "x": -20,
+          "y": -2,
+          "z": -20
+        },
+        "maximum": {
+          "x": 20,
+          "y": 5,
+          "z": 20
+        }
+      },
+      "pickupRadius": 2,
+      "verticalTolerance": 0.75,
+      "spawns": [
+        {
+          "key": "guardian",
+          "enemyCode": "fallen_guardian",
+          "anchor": {
+            "x": 0,
+            "y": 0,
+            "z": -5
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "enemyCode": "fallen_guardian",
+          "characterExperience": 25,
+          "equipmentExperience": 10,
+          "dropBasisPoints": 10000,
+          "choices": [
+            {
+              "generationVersion": "acceptance-gem-vitality-normal",
+              "weight": 1
+            }
+          ],
+          "equipmentDistribution": null
+        }
+      ],
+      "generators": [
+        {
+          "schemaVersion": 1,
+          "version": "acceptance-gem-vitality-normal",
+          "definitionId": "ee000000-0000-0000-0000-000000000043",
+          "definitionCode": "acceptance_gem_vitality",
+          "category": "consumable",
+          "equipSlot": null,
+          "handRequirement": null,
+          "stackable": false,
+          "maximumStack": 1,
+          "kind": "gem",
+          "gemTag": "vitality",
+          "allowedGemTags": [],
+          "requiredCharacterLevel": 1,
+          "initialLevel": {
+            "minimum": 1,
+            "maximum": 1
+          },
+          "progression": {
+            "version": "acceptance-gem-static-v1",
+            "thresholds": [
+              0
+            ],
+            "perLevel": []
+          },
+          "baseStats": [
+            {
+              "stat": "vitality",
+              "kind": "flat",
+              "amount": {
+                "minimum": 1,
+                "maximum": 3
+              }
+            }
+          ],
+          "rarities": [
+            {
+              "id": "normal",
+              "weight": 1,
+              "enchantments": {
+                "minimum": 0,
+                "maximum": 0
+              },
+              "sockets": {
+                "minimum": 0,
+                "maximum": 0
+              },
+              "maximumLevel": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "allowedEnchantments": []
+            }
+          ],
+          "enchantments": [],
+          "receivesExperience": false,
+          "weaponTiming": null
+        }
+      ]
+    }
+  ]
+}
